@@ -1,5 +1,6 @@
 package com.cherry.butler.feature.chat
 
+import androidx.compose.material.icons.rounded.Bookmark
 import com.cherry.butler.ui.components.rim
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.Star
@@ -96,6 +97,8 @@ fun LineActionsSheet(
     onRate: ((Int) -> Unit)? = null,
     /** Agent mode's check and fixes on this reply, as a new variant; null hides it. */
     onCheck: (() -> Unit)? = null,
+    bookmarked: Boolean = false,
+    onBookmark: (() -> Unit)? = null,
 ) {
     com.cherry.butler.ui.components.ButlerSheet(onDismiss = onDismiss, skipPartiallyExpanded = false) {
         Column(modifier = Modifier.navigationBarsPadding().padding(bottom = 8.dp)) {
@@ -115,6 +118,7 @@ fun LineActionsSheet(
             // Each of these ends the sheet: it slides away first, then the action is done.
             val leave = com.cherry.butler.ui.components.LocalLeave.current
             ActionRow(Icons.Rounded.ContentCopy, "Copy", onClick = { leave(onCopy) })
+            if (onBookmark != null) ActionRow(Icons.Rounded.Bookmark, if (bookmarked) "Remove bookmark" else "Bookmark", onClick = { leave(onBookmark) })
             if (canEdit) ActionRow(Icons.Rounded.Edit, "Edit", onClick = { leave(onEdit) })
             if (onCheck != null) ActionRow(Icons.Rounded.FactCheck, "Check this reply", onClick = { leave(onCheck) })
             if (onBranch != null) ActionRow(Icons.Rounded.CallSplit, "Branch from here", onClick = { leave(onBranch) })

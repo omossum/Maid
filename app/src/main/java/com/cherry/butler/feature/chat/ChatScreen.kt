@@ -188,6 +188,10 @@ fun ChatScreen(
     val compactMode by viewModel.compactMode.collectAsStateWithLifecycle()
     val memoryThought by viewModel.memoryThought.collectAsStateWithLifecycle()
     var memoryOpen by remember { mutableStateOf(false) }
+    var findOpen by remember { mutableStateOf(false) }
+    var jumpTo by remember { mutableStateOf<Long?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val bookmarks = remember(viewModel.chatId) { Bookmarks(context, viewModel.chatId.toString()) }
     var lorebooksOpen by remember { mutableStateOf(false) }
     var memoryThoughtOpen by remember { mutableStateOf(false) }
     val summarizing = memoryRun != null && !memoryRun!!.done && memoryRun!!.error == null
@@ -419,6 +423,8 @@ fun ChatScreen(
     actionsFor?.let { message ->
         val confirmed = message.serverId != null
         LineActionsSheet(
+            bookmarked = message in bookmarks,
+            onBookmark = { bookmarks.toggle(message); actionsFor = null },
             preview = message.text.fillNames(user = personaName, char = name, pronouns = personaPronouns),
             canEdit = confirmed && !busy,
             canDelete = confirmed || activeJob == null,
@@ -443,6 +449,16 @@ fun ChatScreen(
             } else {
                 null
             },
+        )
+    }
+
+    if (findOpen) {
+        FindSheet(
+            // Only what is on show: not the other versions of a reply.
+            lines = foldTurns(transcript, jobs, live.keys).map { if (it is Turn.Bot) it.shown else (it as Turn.User).message },
+            bookmarks = bookmarks,
+            onPick = { findOpen = false; jumpTo = it.localId },
+            onDismiss = { findOpen = false },
         )
     }
 
@@ -651,6 +667,7 @@ fun ChatScreen(
                     }
                     // On a PC the panel holds everything the menu did, so the menu is not shown.
                     if (panel == null) ChatMenu(
+                        onFind = { findOpen = true },
                         onModelSettings = if (providerLabel == null) onOpenModelSettings else null,
                         onMemory = { if (panel != null) panel.show(ChatPanelTab.Memory) else memoryOpen = true },
                         onLorebooks = { if (panel != null) panel.show(ChatPanelTab.Lore) else lorebooksOpen = true },
@@ -764,6 +781,8 @@ fun ChatScreen(
                 )
                 else -> androidx.compose.runtime.CompositionLocalProvider(com.cherry.butler.core.design.LocalButterTint provides butterTint) { Transcript(
                     messages = transcript,
+                    jumpTo = jumpTo,
+                    onJumped = { jumpTo = null },
                     jobs = jobs,
                     live = live,
                     now = now,
@@ -933,10 +952,25 @@ private fun Transcript(
     compact: MemoryService.Run? = null,
     /** The room the glass bars take over the log, which runs under them: kept clear at its head and foot. */
     under: PaddingValues = PaddingValues(0.dp),
+    jumpTo: Long? = null,
+    onJumped: () -> Unit = {},
 ) {
     val listState = rememberFlingListState(ahead = 2)
     val jobByUser = remember(jobs) { jobs.filter { it.userMessageLocalId != null }.associateBy { it.userMessageLocalId!! } }
     val turns = remember(messages, jobs, live.keys) { foldTurns(messages, jobs, live.keys) }
+
+    LaunchedEffect(jumpTo) {
+        val id = jumpTo ?: return@LaunchedEffect
+        val at = turns.indexOfFirst { t ->
+            when (t) {
+                is Turn.User -> t.message.localId == id
+                is Turn.Bot -> t.variants.any { it.localId == id }
+            }
+        }
+        // The list runs newest first, under the compact row when there is one.
+        if (at >= 0) listState.scrollToItem(turns.lastIndex - at + if (compact != null) 1 else 0)
+        onJumped()
+    }
 
     // Follow the log: when a new line lands and the reader was at (or within a turn of)
     // the bottom, go to it. A reader who has scrolled up to re-read is left alone.

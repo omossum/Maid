@@ -63,6 +63,7 @@ fun ChatMenu(
     onBackground: () -> Unit = {},
     richOn: Boolean = false,
     onRich: () -> Unit = {},
+    onFind: () -> Unit = {},
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -73,6 +74,7 @@ fun ChatMenu(
             expanded = open,
             onDismissRequest = { open = false },
         ) {
+            MenuItem(Icons.Outlined.AutoStories, "Search and bookmarks") { open = false; onFind() }
             onModelSettings?.let { go -> MenuItem(Icons.Outlined.AutoAwesome, "Model settings") { open = false; go() } }
             MenuItem(Icons.Outlined.AutoStories, if (hasSummary) "Chat memory" else "Chat memory (empty)") { open = false; onMemory() }
             DropdownMenuItem(
