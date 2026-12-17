@@ -42,6 +42,8 @@ class ChatRepository @Inject constructor(
     private val chatDao = db.chatDao()
     private val messageDao = db.messageDao()
 
+    suspend fun searchMessages(q: String) = messageDao.search(q)
+
     /**
      * The chats tab: characters, not chats. The server pages a flat chat list; the mirror
      * folds it per character, so a character with thirty chats is one tile. Paging keeps

@@ -196,6 +196,10 @@ interface ChatDao {
 @Dao
 interface MessageDao {
 
+    /** Lines holding [q] in any chat mirrored on this phone, newest saved first. */
+    @Query("SELECT m.chatId AS chatId, c.characterName AS name, m.text AS text FROM messages m JOIN chats c ON c.id = m.chatId WHERE instr(lower(m.text), lower(:q)) > 0 ORDER BY m.localId DESC LIMIT 100")
+    suspend fun search(q: String): List<MessageHit>
+
     /**
      * The transcript, oldest first. Local (unconfirmed) rows sort by their device-clock
      * `createdAt`, which places a queued send after the last confirmed message — where it
@@ -378,3 +382,5 @@ interface GroupMarkDao {
     @Query("SELECT * FROM group_marks")
     suspend fun all(): List<GroupMarkEntity>
 }
+
+data class MessageHit(val chatId: Long, val name: String, val text: String)

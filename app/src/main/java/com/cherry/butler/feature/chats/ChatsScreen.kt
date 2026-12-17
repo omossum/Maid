@@ -263,6 +263,7 @@ fun ChatsScreen(
             onFocus = { searchFocused = it },
             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp),
         )
+        MessageSearch(search, viewModel::searchMessages, onChatClick)
         val personaSuggestions by viewModel.personaSuggestions.collectAsStateWithLifecycle()
         val query = remember(search) { com.cherry.butler.core.data.ChatQuery.parse(search) }
         SearchFilters(
@@ -868,6 +869,46 @@ private fun SearchFilters(
             )
             Spacer(Modifier.width(8.dp))
             Text("Only chats played as one persona", style = MaterialTheme.typography.labelSmall, color = ButlerTheme.colors.textLow)
+        }
+    }
+}
+
+/** Under the search box: the same words, looked for inside the messages. */
+@Composable
+private fun MessageSearch(
+    search: String,
+    find: suspend (String) -> List<com.cherry.butler.core.data.local.MessageHit>,
+    onOpen: (Long) -> Unit,
+) {
+    val q = search.trim()
+    if (q.length < 2) return
+    var hits by androidx.compose.runtime.remember(q) {
+        androidx.compose.runtime.mutableStateOf<List<com.cherry.butler.core.data.local.MessageHit>?>(null)
+    }
+    var open by androidx.compose.runtime.remember(q) { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.material3.TextButton(onClick = { open = true }, modifier = Modifier.padding(horizontal = 12.dp)) {
+        androidx.compose.material3.Text("Search inside messages")
+    }
+    if (!open) return
+    androidx.compose.runtime.LaunchedEffect(q) { hits = find(q) }
+    com.cherry.butler.ui.components.ButlerSheet(onDismiss = { open = false }, skipPartiallyExpanded = true) {
+        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 560.dp).padding(horizontal = 16.dp)) {
+            item {
+                androidx.compose.material3.Text(
+                    if (hits?.isEmpty() == true) "Nothing found in chats saved on this phone" else "Chats saved on this phone",
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            }
+            items(hits.orEmpty().size) { i ->
+                val hit = hits.orEmpty()[i]
+                val at = hit.text.indexOf(q, ignoreCase = true).coerceAtLeast(0)
+                androidx.compose.foundation.layout.Column(
+                    Modifier.fillMaxWidth().clickable { open = false; onOpen(hit.chatId) }.padding(vertical = 8.dp),
+                ) {
+                    androidx.compose.material3.Text(hit.name, color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
+                    androidx.compose.material3.Text(hit.text.substring((at - 40).coerceAtLeast(0)), maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
         }
     }
 }

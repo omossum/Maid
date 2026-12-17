@@ -190,8 +190,8 @@ fun ChatScreen(
     var memoryOpen by remember { mutableStateOf(false) }
     var findOpen by remember { mutableStateOf(false) }
     var jumpTo by remember { mutableStateOf<Long?>(null) }
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val bookmarks = remember(viewModel.chatId) { Bookmarks(context, viewModel.chatId.toString()) }
+    val bookmarkContext = androidx.compose.ui.platform.LocalContext.current
+    val bookmarks = remember(viewModel.chatId) { Bookmarks(bookmarkContext, viewModel.chatId.toString()) }
     var lorebooksOpen by remember { mutableStateOf(false) }
     var memoryThoughtOpen by remember { mutableStateOf(false) }
     val summarizing = memoryRun != null && !memoryRun!!.done && memoryRun!!.error == null

@@ -225,6 +225,8 @@ class ChatsViewModel @Inject constructor(
 
     /** The "Enter character name" box. */
     private val _search = MutableStateFlow("")
+
+    suspend fun searchMessages(q: String) = repository.searchMessages(q)
     val search: StateFlow<String> = _search.asStateFlow()
     private var filled = false
 
