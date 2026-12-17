@@ -106,6 +106,7 @@ fun ButlerTheme(
     thinkingLook: ThinkingLook = ThinkingLook.Butler,
     thoughtLook: ThoughtLook = ThoughtLook.Stripe,
     depth: Depth = Depth.Flat,
+    bubbles: BubbleLook = BubbleLook(),
     content: @Composable () -> Unit,
 ) {
     val typography = androidx.compose.runtime.remember(appFont, chatFont, appTextScale, appLetterSpacing, chatLetterSpacing) {
@@ -128,6 +129,7 @@ fun ButlerTheme(
     CompositionLocalProvider(
         LocalButlerExtendedColors provides extended,
         LocalChatStyle provides chatStyle,
+        LocalBubbleLook provides bubbles,
         LocalRpLook provides look,
         LocalAppFont provides appFont,
         LocalChatFont provides chatFont,

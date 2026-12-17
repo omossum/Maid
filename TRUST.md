@@ -65,6 +65,9 @@ Everything Butler asks Android for, and why:
   cut off) on phones that kill background apps anyway. It's your call, and Butler works
   without it.
 
+- **Notification access** (optional, off by default): only for "Song title and art" in the
+  media controls. Android requires it to list what is playing. Butler reads no notifications.
+
 No contacts, location, storage, camera, microphone, or accessibility. Pictures (a persona's,
 a chat background) and font files come through the system picker, which hands Butler the
 one file you chose and nothing else.

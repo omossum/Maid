@@ -144,7 +144,12 @@ fun ButlerRoot() {
     Box(Modifier.fillMaxSize().glassOverlayFrame(glassOverlay)) {
     Scaffold(
         containerColor = if (showBar && !lifted) ButlerTheme.colors.chrome else MaterialTheme.colorScheme.background,
-        bottomBar = { if (showBar) BottomBar(selected = tab, onSelect = { dest -> if (dest != tab) leaveGuard.leave { tab = dest } }, haze = islandHaze.takeIf { frost }) },
+        bottomBar = {
+            if (showBar) androidx.compose.foundation.layout.Column {
+                com.cherry.butler.ui.components.MediaBar()
+                BottomBar(selected = tab, onSelect = { dest -> if (dest != tab) leaveGuard.leave { tab = dest } }, haze = islandHaze.takeIf { frost })
+            }
+        },
     ) { scaffoldPadding ->
         // On a tab, the ground is a sheet with rounded lower corners resting on the dark
         // nav bar, as in Janitor. Screens get only the top inset; the sheet ends above the bar.

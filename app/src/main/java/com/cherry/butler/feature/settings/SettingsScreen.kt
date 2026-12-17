@@ -1335,6 +1335,22 @@ private fun LookSection(viewModel: SettingsViewModel, onOpenCustomize: () -> Uni
         }
     }
 
+    if (chatStyle == ChatStyle.Bubbles) SettingsSection(title = "Bubbles", icon = Icons.Rounded.Forum) {
+        val look by viewModel.bubbles.collectAsStateWithLifecycle()
+        DropRow(title = "Shape", value = look.shape.label, icon = Icons.Rounded.ViewAgenda) { close ->
+            com.cherry.butler.core.design.BubbleShape.entries.forEach { shape ->
+                DropItem(title = shape.label, subtitle = null, selected = shape == look.shape, onClick = { close(); viewModel.setBubbles(look.copy(shape = shape)) })
+            }
+        }
+        if (look.shape == com.cherry.butler.core.design.BubbleShape.Custom) {
+            SliderRow("Corner roundness", look.corner, 0f..28f, 1f, { "${it.toInt()}" }, { viewModel.setBubbles(look.copy(corner = it)) })
+        }
+        SliderRow("Your bubble opacity", look.mineOpacity, 0f..1f, 0.05f, { "${kotlin.math.round(it * 100).toInt()}%" }, { viewModel.setBubbles(look.copy(mineOpacity = it)) })
+        SliderRow("Bot bubble opacity", look.botOpacity, 0f..1f, 0.05f, { "${kotlin.math.round(it * 100).toInt()}%" }, { viewModel.setBubbles(look.copy(botOpacity = it)) }, divider = false)
+    }
+
+    com.cherry.butler.ui.components.MediaSettings()
+
     SettingsSection(title = "Chat", icon = Icons.Rounded.Forum) {
         val thinkingLook by viewModel.thinkingLook.collectAsStateWithLifecycle()
         val thoughtLook by viewModel.thoughtLook.collectAsStateWithLifecycle()

@@ -1,5 +1,7 @@
 package com.cherry.butler.core.data
 
+import com.cherry.butler.core.design.BubbleLook
+import com.cherry.butler.core.design.BubbleShape
 import android.content.Context
 import com.cherry.butler.core.design.AppTheme
 import com.cherry.butler.core.design.ChatStyle
@@ -36,6 +38,26 @@ class ThemePrefs @Inject constructor(@ApplicationContext context: Context) {
     fun setChatStyle(style: ChatStyle) {
         _chatStyle.value = style
         prefs.edit().putString(KEY_CHAT_STYLE, style.key).remove(KEY_BUBBLES).apply()
+    }
+
+    private val _bubbles = MutableStateFlow(
+        BubbleLook(
+            shape = BubbleShape.entries.firstOrNull { it.name == prefs.getString("bubble_shape", null) } ?: BubbleShape.Classic,
+            corner = prefs.getFloat("bubble_corner", 18f),
+            mineOpacity = prefs.getFloat("bubble_mine_opacity", 1f),
+            botOpacity = prefs.getFloat("bubble_bot_opacity", 1f),
+        ),
+    )
+    val bubbles: StateFlow<BubbleLook> = _bubbles.asStateFlow()
+
+    fun setBubbles(look: BubbleLook) {
+        _bubbles.value = look
+        prefs.edit()
+            .putString("bubble_shape", look.shape.name)
+            .putFloat("bubble_corner", look.corner)
+            .putFloat("bubble_mine_opacity", look.mineOpacity)
+            .putFloat("bubble_bot_opacity", look.botOpacity)
+            .apply()
     }
 
     /** How surfaces show depth; null until picked, which is each look's own default (Depth.orDefaultFor). */

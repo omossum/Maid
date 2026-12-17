@@ -1,5 +1,9 @@
 package com.cherry.butler.feature.chat
 
+import com.cherry.butler.core.design.BubbleShape
+import com.cherry.butler.core.design.LocalBubbleLook
+import com.cherry.butler.core.design.TAIL_WIDTH
+import com.cherry.butler.core.design.outline
 import com.cherry.butler.ui.components.Unfold
 import com.cherry.butler.ui.components.glassSurface
 import com.cherry.butler.ui.components.rim
@@ -595,6 +599,7 @@ fun ChatScreen(
                         .glassSurface(barGlass, androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
                 },
             ) {
+                com.cherry.butler.ui.components.MediaBar()
                 Row(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1104,11 +1109,6 @@ private val SCENE_HEIGHT = 220.dp
 /** How far a reply's words travel to be gone, when a swipe carries them off. */
 private val SLIDE_ROOM = 140.dp
 
-/** A reply's bubble (Bubbles): the mirror of yours, sharp at the top left under the name. */
-private val BotBubble: androidx.compose.ui.graphics.Shape
-    @Composable @androidx.compose.runtime.ReadOnlyComposable
-    get() = com.cherry.butler.core.design.liftedShape(topStart = 6.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
-
 /**
  * One reply, with its variants. The last reply's words follow a level drag and, let go past
  * the mark, slide the rest of the way out and fade; the neighbouring variant (or a new one
@@ -1234,6 +1234,7 @@ private fun BotTurn(
     ) {
         val janitor = LocalChatStyle.current == ChatStyle.Janitor
         val bubbles = LocalChatStyle.current == ChatStyle.Bubbles
+        val bubbleLook = LocalBubbleLook.current
         if (!janitor) {
             // A steady height: the tools appearing when a reply finishes must not shift the page.
             // A floor rather than a fixed height, so a large text size isn't cut off.
@@ -1277,7 +1278,12 @@ private fun BotTurn(
                             alpha = 1f - abs(slide.value).coerceIn(0f, 1f)
                         },
                     )
-                    .then(if (bubbles) Modifier.fillMaxWidth().card(shape = BotBubble).padding(horizontal = 16.dp, vertical = 12.dp) else Modifier),
+                    .then(
+                        if (!bubbles) Modifier else Modifier
+                            .fillMaxWidth()
+                            .card(shape = bubbleLook.outline(mine = false), color = MaterialTheme.colorScheme.surfaceContainer.faded(bubbleLook.botOpacity))
+                            .padding(start = if (bubbleLook.shape == BubbleShape.Tailed) 16.dp + TAIL_WIDTH else 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+                    ),
             ) {
             AnimatedContent(
                 targetState = shown.localId,
@@ -1548,6 +1554,7 @@ private fun UserTurn(
     val text = remember(message.text, personaName, personaPronouns, characterName) { message.text.fillNames(user = personaName, char = characterName, markUser = true, pronouns = personaPronouns) }
     val style = LocalChatStyle.current
     val bubbles = style == ChatStyle.Bubbles
+    val bubbleLook = LocalBubbleLook.current
     val janitor = style == ChatStyle.Janitor
     Column(
         modifier = Modifier
@@ -1576,8 +1583,8 @@ private fun UserTurn(
                         Modifier
                     } else if (bubbles) {
                         Modifier.card(
-                            shape = com.cherry.butler.core.design.liftedShape(topStart = 18.dp, topEnd = 6.dp, bottomStart = 18.dp, bottomEnd = 18.dp),
-                            color = if (job?.state == SendJobState.FAILED) ButlerTheme.colors.surfaceElevated.copy(alpha = 0.6f) else ButlerTheme.colors.surfaceHigh,
+                            shape = bubbleLook.outline(mine = true),
+                            color = if (job?.state == SendJobState.FAILED) ButlerTheme.colors.surfaceElevated.copy(alpha = 0.6f * bubbleLook.mineOpacity) else ButlerTheme.colors.surfaceHigh.faded(bubbleLook.mineOpacity),
                         )
                     } else {
                         Modifier.hairlineFrame(if (job?.state == SendJobState.FAILED) ButlerTheme.colors.outlineFaint else ButlerTheme.colors.rule)
@@ -1597,7 +1604,7 @@ private fun UserTurn(
                 color = if (message.serverId == null && job != null) ButlerTheme.colors.textMed else MaterialTheme.colorScheme.onSurface,
                 modifier = when {
                     janitor -> Modifier
-                    bubbles -> Modifier.padding(horizontal = 16.dp, vertical = 11.dp)
+                    bubbles -> Modifier.padding(start = 16.dp, end = if (bubbleLook.shape == BubbleShape.Tailed) 16.dp + TAIL_WIDTH else 16.dp, top = 11.dp, bottom = 11.dp)
                     else -> Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                 },
                 paragraphSpacing = 8.dp,
@@ -1758,3 +1765,6 @@ private fun NoteForNextReply(note: String, onDrop: () -> Unit) {
 @Composable
 private fun Modifier.editingMark(editing: Boolean): Modifier =
     if (editing) background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)) else this
+
+/** Left as it is at full strength, so a glass look stays glass until the slider is moved. */
+private fun androidx.compose.ui.graphics.Color.faded(opacity: Float) = if (opacity >= 1f) this else copy(alpha = alpha * opacity)
