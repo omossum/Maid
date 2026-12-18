@@ -1,5 +1,8 @@
+
 package com.cherry.butler.core.design
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /** What the thinking line shows while a thought is being written: a Settings choice. */
@@ -16,7 +19,7 @@ enum class ThinkingLook(val key: String, val label: String, val blurb: String) {
 /** What a finished thought folds to above the reply: a Settings choice. */
 enum class ThoughtLook(val key: String, val label: String, val blurb: String) {
     Stripe("stripe", "Stripe", "A line with the thought's first words"),
-    Box("box", "Small box", "The animation goes on in a small square, an arrow beside it"),
+    Box("box", "Small box", "The animation continues in a small square, with an arrow beside it"),
     Button("button", "Button", "Just \"Thought for 12s\"; tap to read it"),
     Hearts("hearts", "Hearts", "A small box of still hearts beside \"Thought for 12s\""),
 }
