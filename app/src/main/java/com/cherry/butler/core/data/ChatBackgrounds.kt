@@ -133,6 +133,20 @@ class ChatBackgrounds @Inject constructor(@ApplicationContext private val contex
         id
     }
 
+    /** Adds a picture that was drawn rather than picked, such as a solid or gradient ground. */
+    suspend fun addImage(image: Bitmap): String = withContext(Dispatchers.IO) {
+        val id = UUID.randomUUID().toString().take(12)
+        try {
+            write(image, originalFile(id))
+            write(image, shownFile(id))
+        } catch (e: Exception) {
+            File(dir, id).deleteRecursively()
+            throw e
+        }
+        saveLibrary(listOf(SavedBackground(id, 0f, 0f, false, System.currentTimeMillis())) + _library.value)
+        id
+    }
+
     /** New settings for a saved picture; the blur is baked again only when it changed. */
     suspend fun update(id: String, blur: Float, dim: Float, parallax: Boolean) = withContext(Dispatchers.IO) {
         val old = _library.value.firstOrNull { it.id == id } ?: return@withContext

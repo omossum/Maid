@@ -57,6 +57,7 @@ object Knowledge {
         private set
     var problem: String? = null
         private set
+    var progress by mutableIntStateOf(-1)
 
     fun load(c: android.content.Context) { app = c.applicationContext }
     private fun prefs() = app?.getSharedPreferences("butler_knowledge", android.content.Context.MODE_PRIVATE)
@@ -175,10 +176,13 @@ class KnowledgeTracker @Inject constructor(
     }
 
     private companion object {
-        const val INSTRUCTION = "You track who knows what in a roleplay. From NEW TEXT, list only secrets and private events: " +
-            "things not every character present witnessed, including private thoughts and things that happened in another room. " +
-            "Name exactly who knows each. Also say who has now learned an already known fact through an event in the story. " +
-            "Call the user's character User. Answer with JSON only: " +
+        const val INSTRUCTION = "You track who knows what in a roleplay. Be strict: list ONLY a real secret or a hidden matter " +
+            "that other characters could be wrong or unaware about: a hidden identity, a plan, a lie, a stolen or hidden object, " +
+            "a private conversation, a character's private thoughts, a crime, a betrayal. Do NOT list ordinary events, greetings, " +
+            "meals, travel, weather, small talk, feelings everyone can see, or anything every character present witnessed. " +
+            "When in doubt, leave it out; most passages add nothing. Name exactly who knows each secret, " +
+            "and call the user's character User. Also say who has now learned an already known secret through an event shown in the story. " +
+            "Answer with JSON only: " +
             "{\"add\":[{\"fact\":\"...\",\"knows\":[\"name\"]}],\"learn\":[{\"n\":1,\"who\":\"name\"}]}"
     }
 }

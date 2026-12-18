@@ -43,6 +43,7 @@ class ThemePrefs @Inject constructor(@ApplicationContext context: Context) {
     private val _bubbles = MutableStateFlow(
         BubbleLook(
             shape = BubbleShape.entries.firstOrNull { it.name == prefs.getString("bubble_shape", null) } ?: BubbleShape.Classic,
+            style = com.cherry.butler.core.design.BubbleStyle.entries.firstOrNull { it.name == prefs.getString("bubble_style", null) } ?: com.cherry.butler.core.design.BubbleStyle.Fill,
             corner = prefs.getFloat("bubble_corner", 18f),
             mineOpacity = prefs.getFloat("bubble_mine_opacity", 1f),
             botOpacity = prefs.getFloat("bubble_bot_opacity", 1f),
@@ -54,6 +55,7 @@ class ThemePrefs @Inject constructor(@ApplicationContext context: Context) {
         _bubbles.value = look
         prefs.edit()
             .putString("bubble_shape", look.shape.name)
+            .putString("bubble_style", look.style.name)
             .putFloat("bubble_corner", look.corner)
             .putFloat("bubble_mine_opacity", look.mineOpacity)
             .putFloat("bubble_bot_opacity", look.botOpacity)

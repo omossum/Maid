@@ -190,6 +190,11 @@ class ChatRepository @Inject constructor(
         }
     }
 
+    /** Every chat this phone has with one character, on Janitor and here. */
+    suspend fun deleteCharacterChats(characterId: String) {
+        chatDao.idsForCharacter(characterId).forEach { deleteChat(it) }
+    }
+
     fun observeChat(chatId: Long): Flow<ChatEntity?> = chatDao.observe(chatId)
 
     fun observeTranscript(chatId: Long): Flow<List<MessageEntity>> = messageDao.observeTranscript(chatId)

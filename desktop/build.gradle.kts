@@ -24,6 +24,9 @@ val shared = rootProject.file("app/src/main/java")
 val androidOnly = listOf(
     "ui/components/MediaBar.kt",
     "ui/components/Backup.kt",
+    "ui/components/Comfort.kt",
+    "ui/components/ColorBackgrounds.kt",
+    "ui/components/CrashReport.kt",
     "core/background/MediaListenerService.kt",
     "ButlerApp.kt",
     "MainActivity.kt",

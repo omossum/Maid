@@ -144,11 +144,13 @@ fun GroupActionsSheet(
     onArchive: () -> Unit,
     onFolders: () -> Unit,
     onDismiss: () -> Unit,
+    onSelect: () -> Unit = {},
 ) {
     Sheet(onDismiss) {
         SheetTitle(group.characterName.ifBlank { "Character" })
         // Each ends this sheet (the folders open one of their own): it slides away first.
         val leave = com.cherry.butler.ui.components.LocalLeave.current
+        ActionRow(Icons.Outlined.Folder, "Select several", onClick = { leave(onSelect) })
         if (!archived) ActionRow(Icons.Outlined.PushPin, if (group.pinned) "Unpin" else "Pin to the top", onClick = { leave(onPin) })
         ActionRow(Icons.Outlined.Folder, "Add to folder…", onClick = { leave(onFolders) })
         ActionRow(if (archived) Icons.Outlined.Unarchive else Icons.Outlined.Archive, if (archived) "Unarchive" else "Archive", onClick = { leave(onArchive) })

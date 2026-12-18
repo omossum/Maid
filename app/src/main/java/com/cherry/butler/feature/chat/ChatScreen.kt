@@ -1,5 +1,10 @@
 package com.cherry.butler.feature.chat
 
+import com.cherry.butler.core.design.edge
+import com.cherry.butler.core.design.fill
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
+import com.cherry.butler.ui.components.pinchZoom
 import com.cherry.butler.core.design.BubbleShape
 import com.cherry.butler.core.design.LocalBubbleLook
 import com.cherry.butler.core.design.TAIL_WIDTH
@@ -191,6 +196,12 @@ fun ChatScreen(
     com.cherry.butler.ui.components.KeepAwake()
     var findOpen by remember { mutableStateOf(false) }
     SceneNoteDialog()
+    var pendingDelete by remember { mutableStateOf<Pair<com.cherry.butler.core.data.local.MessageEntity, Int>?>(null) }
+    var discarding by remember { mutableStateOf(false) }
+    DisposableEffect(viewModel) {
+        restoreToBox = viewModel::onDraftChanged
+        onDispose { restoreToBox = null }
+    }
     com.cherry.butler.core.generation.Knowledge.load(androidx.compose.ui.platform.LocalContext.current)
     var knowledgeOpen by remember { mutableStateOf(false) }
     val knowledgeScope = rememberCoroutineScope()
@@ -473,6 +484,24 @@ fun ChatScreen(
         )
     }
 
+    pendingDelete?.let { (message, size) ->
+        val count = rememberUpdatedState(transcript.size)
+        LaunchedEffect(message.localId) {
+            kotlinx.coroutines.delay(6000)
+            // Anything said since would be deleted with it, so then nothing is.
+            if (count.value == size) viewModel.deleteFrom(message)
+            pendingDelete = null
+        }
+    }
+    if (discarding) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { discarding = false },
+            title = { androidx.compose.material3.Text("Discard your edit?") },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { discarding = false; viewModel.cancelEdit() }) { androidx.compose.material3.Text("Discard") } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { discarding = false }) { androidx.compose.material3.Text("Keep editing") } },
+        )
+    }
+
     if (findOpen) {
         FindSheet(
             // Only what is on show: not the other versions of a reply.
@@ -516,7 +545,7 @@ fun ChatScreen(
         DeleteConfirmDialog(
             count = linesFrom(transcript, message),
             onConfirm = {
-                viewModel.deleteFrom(message)
+                pendingDelete = message to transcript.size
                 confirmDelete = null
             },
             onDismiss = { confirmDelete = null },
@@ -601,7 +630,7 @@ fun ChatScreen(
     val frost = com.cherry.butler.ui.components.glassOn()
     val ownHaze = io.github.fletchmckee.liquid.rememberLiquidState()
     val chromeHaze = if (!frost) null else if (spread) com.cherry.butler.ui.components.LocalBackdropHaze.current else ownHaze
-    Box(modifier = Modifier.fillMaxSize().then(if (spread) Modifier else Modifier.background(MaterialTheme.colorScheme.background))) {
+    Box(modifier = Modifier.fillMaxSize().then(Modifier.pinchZoom()).then(if (spread) Modifier else Modifier.background(MaterialTheme.colorScheme.background))) {
     if (!spread) background?.let { com.cherry.butler.ui.components.Backdrop(dim = it.dim, parallax = it.parallax, file = it.file, fileKey = it.key, modifier = Modifier.frostSource(ownHaze.takeIf { frost })) }
     Scaffold(
         containerColor = if (background != null) Color.Transparent else MaterialTheme.colorScheme.background,
@@ -622,6 +651,11 @@ fun ChatScreen(
             }
         },
         topBar = {
+            if (com.cherry.butler.ui.components.Comfort.fullScreen) {
+                androidx.compose.material3.TextButton(onClick = { com.cherry.butler.ui.components.Comfort.fullScreen = false; com.cherry.butler.ui.components.Comfort.save() }) {
+                    androidx.compose.material3.Text("Exit full screen")
+                }
+            } else {
             // Over a background picture with the frame as glass, the bar floats over it as a
             // rounded pane of glass, as the message box does; otherwise it is the plain strip.
             val barGlass = chromeHaze
@@ -723,11 +757,16 @@ fun ChatScreen(
                     )
                 }
             }
+            }
         },
         bottomBar = {
             // One column: a bar slot lays its children over each other.
             androidx.compose.foundation.layout.Column {
             val lessonsOn by viewModel.lessonsOn.collectAsStateWithLifecycle()
+            if (pendingDelete != null) androidx.compose.material3.Snackbar(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                action = { androidx.compose.material3.TextButton(onClick = { pendingDelete = null }) { androidx.compose.material3.Text("Undo") } },
+            ) { androidx.compose.material3.Text("Deleting in a few seconds") }
             DiceBar(viewModel.chatId.toString())
             Composer(
                 shiftEnterSends = shiftEnterSends,
@@ -754,7 +793,10 @@ fun ChatScreen(
                         error = editStatus.error?.let { "Not saved. ${it.userMessage()}" },
                     )
                 },
-                onCancelEdit = viewModel::cancelEdit,
+                onCancelEdit = {
+                    val typed = editDraft
+                    if (editingLine != null && typed.length > 200 && typed != editingLine?.text) discarding = true else viewModel.cancelEdit()
+                },
                 onEditLast = editLast,
                 onStepReply = stepReply,
                 persona = activePersona,
@@ -809,6 +851,10 @@ fun ChatScreen(
                     messages = transcript,
                     noteChat = viewModel.chatId.toString(),
                     jumpTo = jumpTo,
+                    bookmarkLine = { m ->
+                        bookmarks.toggle(m)
+                        android.widget.Toast.makeText(bookmarkContext, if (m in bookmarks) "Bookmarked" else "Bookmark removed", android.widget.Toast.LENGTH_SHORT).show()
+                    },
                     onJumped = { jumpTo = null },
                     jobs = jobs,
                     live = live,
@@ -980,6 +1026,7 @@ private fun Transcript(
     /** The room the glass bars take over the log, which runs under them: kept clear at its head and foot. */
     under: PaddingValues = PaddingValues(0.dp),
     noteChat: String = "",
+    bookmarkLine: (com.cherry.butler.core.data.local.MessageEntity) -> Unit = {},
     jumpTo: Long? = null,
     onJumped: () -> Unit = {},
 ) {
@@ -1066,7 +1113,13 @@ private fun Transcript(
             val turn = turns[i]
             val isLast = i == turns.lastIndex
             item(key = turn.key, contentType = if (turn is Turn.Bot) "bot" else "user") {
-                androidx.compose.foundation.layout.Column {
+                com.cherry.butler.ui.components.Zoomed {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.onDoubleTap(turn.key) {
+                        val m = if (turn is Turn.Bot) turn.shown else (turn as Turn.User).message
+                        bookmarkLine(m)
+                    },
+                ) {
                 (if (turn is Turn.Bot) turn.variants else listOf((turn as Turn.User).message)).forEach { SceneDivider(noteChat, it) }
                 when (turn) {
                     is Turn.Bot -> BotTurn(
@@ -1102,6 +1155,7 @@ private fun Transcript(
                     )
                 }
                 }
+                }
             }
         }
         // The scene: the last item in a reversed list is the top of the log.
@@ -1110,6 +1164,8 @@ private fun Transcript(
         }
     }
     host?.decor?.invoke(this, listState)
+    com.cherry.butler.ui.components.ChatComfort(listState)
+    JumpArrows(listState, Modifier.align(androidx.compose.ui.Alignment.CenterEnd))
     }
 }
 
@@ -1346,7 +1402,8 @@ private fun BotTurn(
                     .then(
                         if (!bubbles) Modifier else Modifier
                             .fillMaxWidth()
-                            .card(shape = bubbleLook.outline(mine = false), color = MaterialTheme.colorScheme.surfaceContainer.faded(bubbleLook.botOpacity))
+                            .card(shape = bubbleLook.outline(mine = false), color = bubbleLook.fill(MaterialTheme.colorScheme.surfaceContainer).faded(bubbleLook.botOpacity))
+                            .then(bubbleLook.edge(bubbleLook.outline(mine = false)))
                             .padding(start = if (bubbleLook.shape == BubbleShape.Tailed) 16.dp + TAIL_WIDTH else 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
                     ),
             ) {
@@ -1631,7 +1688,7 @@ private fun UserTurn(
         val viewer = com.cherry.butler.ui.components.LocalPictureViewer.current
         JanitorFrame(
             enabled = janitor,
-            avatarUrl = persona?.avatarUrl,
+            avatarUrl = persona?.avatarUrl?.takeIf { com.cherry.butler.ui.components.Comfort.userImage },
             name = persona?.name ?: personaName.orEmpty(),
             nameColor = MaterialTheme.colorScheme.onSurface,
             onAvatar = persona?.avatarUrl?.takeIf { it.isNotBlank() && viewer != null }?.let { face -> { viewer!!(face, persona.name) } },
@@ -1649,8 +1706,8 @@ private fun UserTurn(
                     } else if (bubbles) {
                         Modifier.card(
                             shape = bubbleLook.outline(mine = true),
-                            color = if (job?.state == SendJobState.FAILED) ButlerTheme.colors.surfaceElevated.copy(alpha = 0.6f * bubbleLook.mineOpacity) else ButlerTheme.colors.surfaceHigh.faded(bubbleLook.mineOpacity),
-                        )
+                            color = if (job?.state == SendJobState.FAILED) ButlerTheme.colors.surfaceElevated.copy(alpha = 0.6f * bubbleLook.mineOpacity) else bubbleLook.fill(ButlerTheme.colors.surfaceHigh).faded(bubbleLook.mineOpacity),
+                        ).then(bubbleLook.edge(bubbleLook.outline(mine = true)))
                     } else {
                         Modifier.hairlineFrame(if (job?.state == SendJobState.FAILED) ButlerTheme.colors.outlineFaint else ButlerTheme.colors.rule)
                     },
@@ -1688,6 +1745,12 @@ private fun UserTurn(
                         StateAction("Dismiss", onClick = { actions.onDismiss(job.id) })
                     }
                 }
+                SendJobState.FAILED -> androidx.compose.material3.TextButton(onClick = { restoreToBox?.invoke(message.text) }) {
+                    androidx.compose.material3.Text("Copy back to box")
+                }
+                else -> Unit
+            }
+            when (job?.state) {
                 SendJobState.FAILED -> ErrataSlip(
                     title = job.lastError ?: "Failed",
                     body = guidanceFor(job.lastError),

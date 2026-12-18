@@ -67,6 +67,9 @@ class MainActivity : FragmentActivity() {
     @Inject
     lateinit var sessionKeeper: com.cherry.butler.core.auth.SessionKeeper
 
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
+        com.cherry.butler.ui.components.Comfort.key(event) || super.dispatchKeyEvent(event)
+
     override fun onStart() {
         super.onStart()
         appLock.onReturn()
@@ -90,6 +93,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.cherry.butler.ui.components.CrashReport.install(this)
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -159,6 +163,8 @@ class MainActivity : FragmentActivity() {
                     // The automatic update check (off unless switched on); never over the lock.
                     if (!locked) com.cherry.butler.feature.settings.UpdatePrompt(updates)
                 }
+                com.cherry.butler.ui.components.DimOverlay()
+    com.cherry.butler.ui.components.CrashDialog()
             }
         }
     }

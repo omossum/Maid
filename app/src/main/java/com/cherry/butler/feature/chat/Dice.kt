@@ -1,5 +1,17 @@
 package com.cherry.butler.feature.chat
 
+import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.AssistChip
@@ -23,6 +35,8 @@ internal object Dice {
     /** Rolled and not yet sent, with the chat it was rolled in. */
     var waiting by mutableStateOf<Pair<String, Int>?>(null)
     private var loaded = false
+    /** The roll the die on screen is landing on. */
+    var thrown by mutableStateOf<Int?>(null)
 
     private val command = Regex("^/roll(?:\\s+([+-]\\d{1,2}))?(?:\\s+(.*))?$", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
 
@@ -57,6 +71,7 @@ internal object Dice {
         val bonus = typed?.groupValues?.get(1)?.toIntOrNull() ?: 0
         val words = typed?.groupValues?.get(2)?.trim() ?: text
         waiting = null
+        thrown = roll
         val shown = "\uD83C\uDFB2 d20: $roll" + if (bonus == 0) "" else " (${if (bonus > 0) "+" else ""}$bonus = ${roll + bonus})"
         val told = "The user's action is decided by a D20 roll: $shown. A natural 1 is a critical failure, " +
             "around 10 is a middling, mixed result, and a natural 20 is a critical success. " +
@@ -70,26 +85,84 @@ internal object Dice {
 internal fun DiceBar(chatId: String) {
     val context = LocalContext.current
     Dice.load(context)
+    ThrownDie()
     if (!Dice.show) return
-    val scope = rememberCoroutineScope()
-    var spinning by remember(chatId) { mutableStateOf<Int?>(null) }
     val held = Dice.waiting?.takeIf { it.first == chatId }?.second
     Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AssistChip(
             onClick = {
                 if (held != null) {
                     Dice.waiting = null
-                } else if (spinning == null) {
-                    scope.launch {
-                        repeat(10) { spinning = Dice.d20(); delay(60) }
-                        Dice.waiting = chatId to Dice.d20()
-                        spinning = null
-                    }
+                } else {
+                    val roll = Dice.d20()
+                    Dice.waiting = chatId to roll
+                    Dice.thrown = roll
                 }
             },
-            label = { Text("\uD83C\uDFB2 " + (spinning?.toString() ?: held?.let { "$it, goes with your message (tap to drop)" } ?: "Roll d20")) },
+            label = { Text("\uD83C\uDFB2 " + (held?.let { "$it, goes with your message (tap to drop)" } ?: "Roll d20")) },
         )
         FilterChip(selected = Dice.auto, onClick = { Dice.setAuto(context, !Dice.auto) }, label = { Text("Auto") })
+    }
+}
+
+/** A D20 that tumbles in, slows and lands on the roll. It takes no touches and no focus. */
+@Composable
+private fun ThrownDie() {
+    val roll = Dice.thrown ?: return
+    val turn = remember { Animatable(0f) }
+    var face by remember { mutableIntStateOf(roll) }
+    LaunchedEffect(roll) {
+        turn.snapTo(0f)
+        launch { turn.animateTo(1f, tween(1400, easing = LinearOutSlowInEasing)) }
+        var wait = 50L
+        while (wait < 220L) {
+            face = Dice.d20()
+            delay(wait)
+            wait += 14L
+        }
+        face = roll
+        delay(1600)
+        Dice.thrown = null
+    }
+    val fill = MaterialTheme.colorScheme.primaryContainer
+    val edge = MaterialTheme.colorScheme.primary
+    val ink = MaterialTheme.colorScheme.onPrimaryContainer
+    Popup(alignment = Alignment.Center, properties = PopupProperties(focusable = false)) {
+        Box(
+            Modifier.size(180.dp).graphicsLayer {
+                val left = 1f - turn.value
+                rotationZ = left * 1080f
+                rotationX = left * 540f
+                translationY = -kotlin.math.abs(kotlin.math.sin(turn.value * 9.42f)) * left * 260f
+                scaleX = 0.6f + 0.4f * turn.value
+                scaleY = scaleX
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val r = size.minDimension / 2f
+                fun at(degrees: Float, far: Float = r): Offset {
+                    val a = Math.toRadians(degrees.toDouble())
+                    return center + Offset((kotlin.math.cos(a) * far).toFloat(), (kotlin.math.sin(a) * far).toFloat())
+                }
+                // A d20 seen face on: a six-sided outline around the facing triangle.
+                val rim = List(6) { at(-90f + it * 60f) }
+                val front = listOf(at(-90f, r * 0.6f), at(30f, r * 0.6f), at(150f, r * 0.6f))
+                val outline = Path().apply {
+                    moveTo(rim[0].x, rim[0].y)
+                    rim.drop(1).forEach { lineTo(it.x, it.y) }
+                    close()
+                }
+                drawPath(outline, fill)
+                drawPath(outline, edge, style = Stroke(4.dp.toPx()))
+                val line = 2.dp.toPx()
+                for (i in 0..2) {
+                    drawLine(edge, front[i], front[(i + 1) % 3], line)
+                    for (j in listOf(5, 0, 1)) drawLine(edge, front[i], rim[(i * 2 + j) % 6], line)
+                }
+            }
+            Text(face.toString(), color = ink, style = MaterialTheme.typography.displaySmall)
+        }
     }
 }
 

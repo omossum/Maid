@@ -397,6 +397,7 @@ fun ThinkingLine(
         when (LocalThoughtLook.current) {
             ThoughtLook.Button -> { ThoughtButton(durationMs, onOpen, modifier); return }
             ThoughtLook.Box -> { ThoughtBox(onOpen, modifier); return }
+            ThoughtLook.Hearts -> { ThoughtHearts(durationMs, onOpen, modifier); return }
             ThoughtLook.Stripe -> Unit
         }
     }
@@ -472,6 +473,26 @@ private fun ThoughtButton(durationMs: Long?, onOpen: () -> Unit, modifier: Modif
     }
 }
 
+/** A finished thought as a small box of still hearts, how long it took, and the arrow. */
+@Composable
+private fun ThoughtHearts(durationMs: Long?, onOpen: () -> Unit, modifier: Modifier) {
+    val outline = ButlerTheme.colors.outlineFaint
+    Row(
+        modifier = modifier
+            .height(ThoughtSquare)
+            .hairlineFrame(outline)
+            .clickable(onClickLabel = "Read the thought", onClick = onOpen),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(ThoughtSquare)) {
+            GlyphField(length = 600, modifier = Modifier.matchParentSize(), glyph = Glyph.Heart, still = true)
+        }
+        Box(Modifier.width(hairline()).fillMaxHeight().background(outline))
+        Text(text = thoughtFor(durationMs), style = MaterialTheme.typography.labelMedium, color = ButlerTheme.colors.textMed, modifier = Modifier.padding(horizontal = 10.dp))
+        Icon(imageVector = Icons.Rounded.ExpandLess, contentDescription = null, tint = ButlerTheme.colors.textLow, modifier = Modifier.padding(end = 8.dp).size(18.dp))
+    }
+}
+
 /**
  * A finished thought as two squares joined in one frame: the thinking animation, then the
  * arrow. A tap on either reads it.
@@ -507,6 +528,10 @@ private fun ThinkingField(length: Int, look: ThinkingLook, modifier: Modifier, s
         ThinkingLook.Butler -> ThinkingButler(modifier, still = still)
         ThinkingLook.Dither -> DitherBands(length, modifier)
         ThinkingLook.Field -> DotField(length, modifier)
+        ThinkingLook.Hearts -> GlyphField(length, modifier, Glyph.Heart, still)
+        ThinkingLook.Stars -> GlyphField(length, modifier, Glyph.Star, still)
+        ThinkingLook.Sparkles -> GlyphField(length, modifier, Glyph.Diamond, still)
+        ThinkingLook.Bubbles -> GlyphField(length, modifier, Glyph.Ring, still)
     }
 }
 
@@ -586,6 +611,64 @@ private fun DotField(length: Int, modifier: Modifier) {
     )
 }
 private const val TWO_PI = (2.0 * Math.PI).toFloat()
+
+private enum class Glyph { Heart, Star, Diamond, Ring }
+
+/** Small shapes rising along the line, more of them as the thought grows. */
+@Composable
+/**
+ * The dot field's way, with a small shape for each dot: a grid of them, bigger and brighter
+ * where two slow waves meet, thickening with the thought. In its box, once the thought is
+ * done, the same field stands still.
+ */
+@Composable
+private fun GlyphField(length: Int, modifier: Modifier, glyph: Glyph, still: Boolean = false) {
+    val shown = rememberOnScreen()
+    val clock = rememberThinkingClock(running = shown.value && !still)
+    val tint = if (glyph == Glyph.Heart) Color(0xFFE8648C) else ButlerTheme.colors.textLow
+    val fill = 0.6f + 0.3f * (length / 1_500f).coerceIn(0f, 1f)
+    val cell = with(androidx.compose.ui.platform.LocalDensity.current) { 9.dp.toPx() }
+    Box(
+        modifier.onScreen(shown).drawBehind {
+            val phase = if (still) 0.3f else (clock.value / 1_000_000L % 9_000L) / 9_000f
+            val cols = ceil(size.width / cell).toInt().coerceAtLeast(1)
+            val rows = ceil(size.height / cell).toInt().coerceAtLeast(1)
+            for (j in 0 until rows) for (i in 0 until cols) {
+                val x = (i + 0.5f) / cols
+                val y = (j + 0.5f) / rows
+                val wave = 0.55f + 0.3f * sin((x * 1.3f + y * 0.8f - phase) * TWO_PI) + 0.15f * sin((x * 2.7f - y * 1.9f + phase * 2f) * TWO_PI)
+                val ramp = 0.4f + 0.6f * (x / 0.15f).coerceIn(0f, 1f)
+                var level = fill * wave * ramp
+                if (x < 0.12f) level = level.coerceAtLeast(0.2f)
+                if (level < 0.15f) continue
+                val cx = (i + 0.5f) * cell
+                val cy = (j + 0.5f) * cell
+                val r = cell * 0.36f * level.coerceAtMost(1f)
+                val c = tint.copy(alpha = (0.3f + 0.65f * level).coerceAtMost(1f))
+                when (glyph) {
+                    Glyph.Heart -> drawPath(androidx.compose.ui.graphics.Path().apply {
+                        moveTo(cx, cy + r)
+                        cubicTo(cx - 2.2f * r, cy - 0.2f * r, cx - 0.9f * r, cy - 1.6f * r, cx, cy - 0.5f * r)
+                        cubicTo(cx + 0.9f * r, cy - 1.6f * r, cx + 2.2f * r, cy - 0.2f * r, cx, cy + r)
+                        close()
+                    }, c)
+                    Glyph.Star, Glyph.Diamond -> drawPath(androidx.compose.ui.graphics.Path().apply {
+                        moveTo(cx, cy - r * 1.4f)
+                        lineTo(cx + r * 0.4f, cy - r * 0.4f)
+                        lineTo(cx + r * 1.4f, cy)
+                        lineTo(cx + r * 0.4f, cy + r * 0.4f)
+                        lineTo(cx, cy + r * 1.4f)
+                        lineTo(cx - r * 0.4f, cy + r * 0.4f)
+                        lineTo(cx - r * 1.4f, cy)
+                        lineTo(cx - r * 0.4f, cy - r * 0.4f)
+                        close()
+                    }, c)
+                    Glyph.Ring -> drawCircle(c, r * 1.2f, Offset(cx, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
+                }
+            }
+        },
+    )
+}
 
 /** A blinking block on its own, for places that are not a text layout. */
 @Composable

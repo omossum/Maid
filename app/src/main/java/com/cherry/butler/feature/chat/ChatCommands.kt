@@ -61,6 +61,7 @@ object ChatCommands {
 
     /** The commands to offer: [lessons] adds Lessons' own; [openRouter] offers its extra thinking levels. */
     fun available(lessons: Boolean, openRouter: Boolean): List<SlashCommand> = buildList {
+        add(SlashCommand("/roll", "Throw a D20; add a bonus like +3, then what you try"))
         add(SlashCommand("/note", "A note for the next reply only, never shown in the chat"))
         add(SlashCommand("/retry", "A new reply to the last one; add what to change"))
         add(SlashCommand(

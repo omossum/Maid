@@ -133,6 +133,14 @@ class BackgroundsViewModel @Inject constructor(private val store: ChatBackground
         }
     }
 
+    fun addColors(image: Bitmap, chatId: Long?) {
+        viewModelScope.launch {
+            runCatching { store.addImage(image) }
+                .onSuccess { id -> use(id, chatId); _error.value = null }
+                .onFailure { _error.value = "Couldn't make that background." }
+        }
+    }
+
     fun update(id: String, blur: Float, dim: Float, parallax: Boolean) {
         viewModelScope.launch {
             runCatching { store.update(id, blur, dim, parallax) }
@@ -222,6 +230,7 @@ fun BackgroundsSheet(chatId: Long?, onDismiss: () -> Unit, viewModel: Background
             error?.let {
                 Text(it, style = MaterialTheme.typography.labelMedium, color = ButlerTheme.colors.danger, modifier = Modifier.padding(start = 16.dp, top = 8.dp))
             }
+            com.cherry.butler.ui.components.ColorBackgrounds { image -> viewModel.addColors(image, chatId) }
             // Three to a row, the shape of the screen they fill (a phone's, or a PC's window);
             // the first is always "add".
             val tiles: List<SavedBackground?> = listOf<SavedBackground?>(null) + library

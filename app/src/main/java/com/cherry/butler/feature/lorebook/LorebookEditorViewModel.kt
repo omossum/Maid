@@ -129,7 +129,7 @@ class LorebookEditorViewModel @Inject constructor(
             closeEditor()
             draft.id to (draft.original == null)
         } catch (e: CancellationException) { throw e }
-        catch (e: Exception) { _error.value = e.message ?: "Couldn't save this lorebook."; null }
+        catch (e: Throwable) { _error.value = e.message ?: e.toString(); null }
         finally { _busy.value = false }
     }
 }

@@ -139,6 +139,7 @@ fun CharacterDetailScreen(
     val myId by viewModel.myId.collectAsStateWithLifecycle()
     val mine = myId != null && state.detail?.creatorId == myId
     val context = androidx.compose.ui.platform.LocalContext.current
+    com.cherry.butler.feature.chats.RememberViewed(state.detail?.id, state.detail?.name)
     val persona by viewModel.persona.collectAsStateWithLifecycle()
     val personaOptions by viewModel.personaOptions.collectAsStateWithLifecycle()
     val personaName = persona?.name

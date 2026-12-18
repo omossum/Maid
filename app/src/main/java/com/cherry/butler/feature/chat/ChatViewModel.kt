@@ -635,8 +635,22 @@ class ChatViewModel @Inject constructor(
         val seen = com.cherry.butler.core.generation.Knowledge.seen(chatId)
         if (!again && mark == seen) return
         com.cherry.butler.core.generation.Knowledge.setSeen(chatId, mark)
-        // The first time, read further back; after that, the newest exchange.
-        knowledge.update(chatId, lines.takeLast(if (seen == null) 12 else 2), character)
+        if (again) {
+            // "Update now": the whole chat, in turns of twenty, saving as it goes.
+            val all = lines.filter { it.serverId != null || it.isBot }
+            val parts = all.chunked(20)
+            try {
+                parts.forEachIndexed { i, part ->
+                    com.cherry.butler.core.generation.Knowledge.progress = i * 100 / parts.size
+                    knowledge.update(chatId, part, character)
+                    if (com.cherry.butler.core.generation.Knowledge.problem != null) return
+                }
+            } finally {
+                com.cherry.butler.core.generation.Knowledge.progress = -1
+            }
+        } else {
+            knowledge.update(chatId, lines.takeLast(if (seen == null) 12 else 2), character)
+        }
     }
 
     /** Persists the draft as a send and clears the composer. The network happens elsewhere. */

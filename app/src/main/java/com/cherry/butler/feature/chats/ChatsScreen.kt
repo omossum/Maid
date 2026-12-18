@@ -141,6 +141,8 @@ fun ChatsScreen(
     val profileAvatarUrl = personaOptions.firstOrNull { it.id == null }?.avatarUrl
 
     val acting by viewModel.acting.collectAsStateWithLifecycle()
+    val chosen by viewModel.chosen.collectAsStateWithLifecycle()
+    androidx.compose.runtime.SideEffect { ChosenState.ids = chosen.keys }
     val picking by viewModel.picking.collectAsStateWithLifecycle()
     val inFolders by viewModel.inFolders.collectAsStateWithLifecycle()
     val managing by viewModel.managing.collectAsStateWithLifecycle()
@@ -164,6 +166,7 @@ fun ChatsScreen(
                 onArchive = viewModel::toggleArchive,
                 onFolders = viewModel::pickFolders,
                 onDismiss = viewModel::stopActing,
+                onSelect = viewModel::startSelecting,
             )
         }
     }
@@ -264,6 +267,8 @@ fun ChatsScreen(
             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp),
         )
         MessageSearch(search, viewModel::searchMessages, onChatClick)
+        RecentBotsButton(onCharacterClick)
+        ChosenBar(chosen, folders, viewModel)
         val personaSuggestions by viewModel.personaSuggestions.collectAsStateWithLifecycle()
         val query = remember(search) { com.cherry.butler.core.data.ChatQuery.parse(search) }
         SearchFilters(
@@ -348,8 +353,8 @@ fun ChatsScreen(
                     // Always the character's chats, one or many: a card that sometimes opened a
                     // chat and sometimes a list could not be learned, and the one chat it went
                     // straight into had nowhere to be renamed from.
-                    onOpen = viewModel::open,
-                    onLongPress = viewModel::actOn,
+                    onOpen = { g -> if (chosen.isNotEmpty()) viewModel.toggleChosen(g) else viewModel.open(g) },
+                    onLongPress = { g -> if (chosen.isNotEmpty()) viewModel.toggleChosen(g) else viewModel.actOn(g) },
                     archivedCount = archivedCount,
                     showArchive = !searching && tab == ChatsTab.All,
                     onOpenArchive = { viewModel.selectTab(ChatsTab.Archived) },
@@ -364,8 +369,8 @@ fun ChatsScreen(
                         else -> allListState
                     },
                     fallbackPersonaName = fallbackPersona,
-                    onOpen = viewModel::open,
-                    onLongPress = viewModel::actOn,
+                    onOpen = { g -> if (chosen.isNotEmpty()) viewModel.toggleChosen(g) else viewModel.open(g) },
+                    onLongPress = { g -> if (chosen.isNotEmpty()) viewModel.toggleChosen(g) else viewModel.actOn(g) },
                     archivedCount = archivedCount,
                     showArchive = !searching && tab == ChatsTab.All,
                     onOpenArchive = { viewModel.selectTab(ChatsTab.Archived) },
@@ -556,6 +561,7 @@ private fun SlotGrid(
                         ) {
                             // One line: how many chats, and when the last was written in.
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (group.characterId in ChosenState.ids) Text("\u2713 ", color = MaterialTheme.colorScheme.primary)
                                 if (group.pinned) {
                                     Icon(
                                         androidx.compose.material.icons.Icons.Outlined.PushPin,
@@ -687,6 +693,7 @@ private fun SlotLine(group: ChatGroup, fallbackPersonaName: String?, onClick: ()
         }
         Spacer(Modifier.height(6.dp))
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (group.characterId in ChosenState.ids) Text("\u2713 ", color = MaterialTheme.colorScheme.primary)
             CountPill(text = "${group.chatCount} " + if (group.chatCount == 1) "chat" else "chats")
             if (group.characterDeleted) {
                 Spacer(Modifier.width(8.dp))
@@ -911,4 +918,48 @@ private fun MessageSearch(
             }
         }
     }
+}
+
+/** The picked characters, where a row can read them without every list being handed the set. */
+internal object ChosenState {
+    var ids by androidx.compose.runtime.mutableStateOf(emptySet<String>())
+}
+
+/** Over the list while several are picked: what to do with them all. */
+@Composable
+private fun ChosenBar(chosen: Map<String, ChatGroup>, folders: List<ChatFolder>, viewModel: ChatsViewModel) {
+    if (chosen.isEmpty()) return
+    var filing by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    androidx.compose.ui.window.Popup(alignment = Alignment.BottomCenter, offset = androidx.compose.ui.unit.IntOffset(0, -260)) {
+        androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), tonalElevation = 6.dp, shadowElevation = 6.dp) {
+            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${chosen.size} picked", Modifier.padding(horizontal = 8.dp))
+                androidx.compose.material3.TextButton(onClick = viewModel::pinChosen) { Text("Pin") }
+                androidx.compose.material3.TextButton(onClick = { filing = true }) { Text("File") }
+                androidx.compose.material3.TextButton(onClick = viewModel::archiveChosen) { Text("Archive") }
+                androidx.compose.material3.TextButton(onClick = { deleting = true }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                androidx.compose.material3.TextButton(onClick = viewModel::stopSelecting) { Text("Done") }
+            }
+        }
+    }
+    if (filing) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { filing = false },
+        title = { Text("File into a folder") },
+        text = {
+            Column {
+                if (folders.isEmpty()) Text("No folders yet. Make one from a single chat's menu first.")
+                folders.forEach { f -> androidx.compose.material3.TextButton(onClick = { filing = false; viewModel.fileChosen(f) }) { Text(f.name) } }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { filing = false }) { Text("Cancel") } },
+    )
+    if (deleting) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { deleting = false },
+        title = { Text("Delete ${chosen.size} characters' chats?") },
+        text = { Text("Every chat with ${chosen.values.sumOf { it.chatCount }} in total is deleted on Janitor and here. This can't be undone.") },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { deleting = false; viewModel.deleteChosen() }) { Text("Delete") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { deleting = false }) { Text("Cancel") } },
+    )
 }

@@ -26,7 +26,7 @@ import org.json.JSONObject
 
 /** Only these leave the phone or come back: never a sign-in, a key, a proxy or the app lock. */
 private val SETTINGS = listOf(
-    "bubble_", "dice_", "keep_awake", "media_bar", "retry_presets", "addon_", "custom_", "recent_colors", "app_theme",
+    "bubble_", "comfort_", "dice_", "keep_awake", "media_bar", "retry_presets", "addon_", "custom_", "recent_colors", "app_theme",
     "chat_bubbles", "chat_style", "thinking_", "thought_look", "depth", "glass_", "font_", "look_profiles", "text_color",
     "background_color", "rich_typing", "reply_glow", "chats_as_cards", "close_keyboard", "shift_enter", "writer",
     "write_prompt", "memory_compact",

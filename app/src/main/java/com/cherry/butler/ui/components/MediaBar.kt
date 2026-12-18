@@ -156,7 +156,11 @@ fun MediaBar(modifier: Modifier = Modifier) {
     }
 
     Row(
-        modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 12.dp),
+        modifier = modifier
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .fillMaxWidth()
+            .card(shape = RoundedCornerShape(24.dp), color = com.cherry.butler.core.design.ButlerTheme.colors.surfaceHigh)
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val art = state.art

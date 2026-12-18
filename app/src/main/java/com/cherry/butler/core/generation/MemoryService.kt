@@ -335,6 +335,6 @@ class MemoryService @Inject constructor(
     private companion object {
         const val TAG = "MemoryService"
         /** A compact's room to answer when the payload's own cap is lower: a cut compact is not saved. */
-        const val COMPACT_MIN_TOKENS = 4_000
+        const val COMPACT_MIN_TOKENS = 8_000
     }
 }

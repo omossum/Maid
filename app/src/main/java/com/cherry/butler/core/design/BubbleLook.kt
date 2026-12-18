@@ -1,5 +1,8 @@
 package com.cherry.butler.core.design
 
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -18,9 +21,14 @@ enum class BubbleShape(val label: String) {
     Classic("Classic"), Pill("Pill"), Square("Square"), Tailed("Tailed"), Custom("Custom corners"),
 }
 
+enum class BubbleStyle(val label: String) {
+    Fill("Filled"), Neon("Neon glow"), Paper("Paper"), Outline("Minimal outline"), Parchment("Parchment"),
+}
+
 /** How chat bubbles are drawn (Bubbles layout only). Opacity is the fill's, never the text's. */
 data class BubbleLook(
     val shape: BubbleShape = BubbleShape.Classic,
+    val style: BubbleStyle = BubbleStyle.Fill,
     val corner: Float = 18f,
     val mineOpacity: Float = 1f,
     val botOpacity: Float = 1f,
@@ -78,5 +86,38 @@ fun BubbleLook.outline(mine: Boolean): Shape {
         BubbleShape.Square -> rounded(2f)
         BubbleShape.Tailed -> TailedShape(mine)
         BubbleShape.Custom -> rounded(corner)
+    }
+}
+
+/** The fill under the style: a tint of the theme's own, so text stays readable on any theme. */
+fun BubbleLook.fill(base: androidx.compose.ui.graphics.Color): androidx.compose.ui.graphics.Color = when (style) {
+    BubbleStyle.Outline -> androidx.compose.ui.graphics.Color.Transparent
+    BubbleStyle.Paper -> androidx.compose.ui.graphics.lerp(base, androidx.compose.ui.graphics.Color(0xFFF1E4C3), 0.22f)
+    BubbleStyle.Parchment -> androidx.compose.ui.graphics.lerp(base, androidx.compose.ui.graphics.Color(0xFFD9B77A), 0.30f)
+    else -> base
+}
+
+/** The edge each style draws over its bubble. */
+@Composable
+fun BubbleLook.edge(shape: Shape): androidx.compose.ui.Modifier {
+    val accent = androidx.compose.material3.MaterialTheme.colorScheme.primary
+    val soft = androidx.compose.material3.MaterialTheme.colorScheme.outline
+    return when (style) {
+        BubbleStyle.Fill -> androidx.compose.ui.Modifier
+        BubbleStyle.Outline -> androidx.compose.ui.Modifier.border(1.5.dp, soft, shape)
+        BubbleStyle.Neon -> androidx.compose.ui.Modifier
+            .border(5.dp, accent.copy(alpha = 0.10f), shape)
+            .border(3.dp, accent.copy(alpha = 0.22f), shape)
+            .border(1.5.dp, accent, shape)
+        BubbleStyle.Paper -> androidx.compose.ui.Modifier.drawWithContent {
+            drawContent()
+            drawOutline(shape.createOutline(size, layoutDirection, this), soft, style = androidx.compose.ui.graphics.drawscope.Stroke(
+                1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 6f)),
+            ))
+        }
+        BubbleStyle.Parchment -> androidx.compose.ui.Modifier
+            .border(1.dp, androidx.compose.ui.graphics.Color(0xFF8A6A3A), shape)
+            .padding(3.dp)
+            .border(1.dp, androidx.compose.ui.graphics.Color(0xFFB8935A), shape)
     }
 }

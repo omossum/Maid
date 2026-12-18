@@ -1342,6 +1342,11 @@ private fun LookSection(viewModel: SettingsViewModel, onOpenCustomize: () -> Uni
                 DropItem(title = shape.label, subtitle = null, selected = shape == look.shape, onClick = { close(); viewModel.setBubbles(look.copy(shape = shape)) })
             }
         }
+        DropRow(title = "Style", value = look.style.label, icon = Icons.Rounded.ViewAgenda) { close ->
+            com.cherry.butler.core.design.BubbleStyle.entries.forEach { st ->
+                DropItem(title = st.label, subtitle = null, selected = st == look.style, onClick = { close(); viewModel.setBubbles(look.copy(style = st)) })
+            }
+        }
         if (look.shape == com.cherry.butler.core.design.BubbleShape.Custom) {
             SliderRow("Corner roundness", look.corner, 0f..28f, 1f, { "${it.toInt()}" }, { viewModel.setBubbles(look.copy(corner = it)) })
         }
@@ -1351,6 +1356,7 @@ private fun LookSection(viewModel: SettingsViewModel, onOpenCustomize: () -> Uni
 
     com.cherry.butler.ui.components.MediaSettings()
     com.cherry.butler.feature.chat.DiceSettings()
+    com.cherry.butler.ui.components.ComfortSettings()
     com.cherry.butler.ui.components.BackupSettings()
 
     SettingsSection(title = "Chat", icon = Icons.Rounded.Forum) {

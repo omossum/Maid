@@ -146,6 +146,34 @@ class ChatsViewModel @Inject constructor(
     private val _notice = MutableStateFlow<String?>(null)
     val notice: StateFlow<String?> = _notice.asStateFlow()
 
+    /** Several characters picked at once, by id. */
+    private val _chosen = MutableStateFlow<Map<String, ChatGroup>>(emptyMap())
+    val chosen: StateFlow<Map<String, ChatGroup>> = _chosen.asStateFlow()
+
+    fun startSelecting() {
+        val g = _acting.value ?: return
+        stopActing()
+        _chosen.value = mapOf(g.characterId to g)
+    }
+
+    fun toggleChosen(group: ChatGroup) {
+        _chosen.update { if (group.characterId in it) it - group.characterId else it + (group.characterId to group) }
+    }
+
+    fun stopSelecting() { _chosen.value = emptyMap() }
+
+    fun pinChosen() = bulk { g -> folderRepo.setPinned(g.characterId, true) }
+    fun archiveChosen() = bulk { g -> folderRepo.setArchived(g.characterId, _tab.value != ChatsTab.Archived) }
+    fun fileChosen(folder: ChatFolder) = bulk { g -> folderRepo.setInFolder(g.characterId, folder.id, true) }
+    fun deleteChosen() = bulk { g -> repository.deleteCharacterChats(g.characterId) }
+
+    private fun bulk(each: suspend (ChatGroup) -> Unit) {
+        val groups = _chosen.value.values.toList()
+        if (groups.isEmpty() || _busy.value) return
+        _chosen.value = emptyMap()
+        organize { groups.forEach { each(it) } }
+    }
+
     fun actOn(group: ChatGroup) { _acting.value = group }
     fun stopActing() { _acting.value = null; _picking.value = false }
     fun dismissNotice() { _notice.value = null }

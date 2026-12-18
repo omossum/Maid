@@ -31,9 +31,10 @@ internal fun KnowledgeSheet(chatId: Long, onUpdate: () -> Unit, onDismiss: () ->
                     Switch(on, { Knowledge.setOn(chatId, it) })
                     Text("  Track in this chat (extra model call per reply)")
                 }
+                if (Knowledge.progress >= 0) Text("Reading the whole chat… ${Knowledge.progress}%")
                 Knowledge.problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Row {
-                    TextButton(enabled = on, onClick = onUpdate) { Text("Update now") }
+                    TextButton(enabled = on && Knowledge.progress < 0, onClick = onUpdate) { Text("Scan whole chat") }
                     TextButton(onClick = { edit(facts.size) }) { Text("Add") }
                 }
             }
