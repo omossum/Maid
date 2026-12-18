@@ -39,6 +39,9 @@ data class LookProfile(
     val chatFont: String? = null,
     /** Null: the look's own default (Depth.orDefaultFor). */
     val depth: com.cherry.butler.core.design.Depth? = null,
+    /** Null where the profile was saved before bubbles had a look of their own. */
+    val bubbles: com.cherry.butler.core.design.BubbleLook? = null,
+    val blur: Float? = null,
 ) {
     /** Whether [now] wears this look; a font the profile doesn't set counts as worn. */
     fun sameLookAs(now: LookProfile): Boolean =
@@ -115,6 +118,16 @@ object LookProfileFormat {
             put("size", p.text.textSize)
         })
         p.depth?.let { put("depth", it.key) }
+        p.bubbles?.let { b ->
+            put("bubbles", buildJsonObject {
+                put("shape", b.shape.name)
+                put("style", b.style.name)
+                put("corner", b.corner)
+                put("mine_opacity", b.mineOpacity)
+                put("bot_opacity", b.botOpacity)
+            })
+        }
+        p.blur?.let { put("blur", it) }
         put("fonts", buildJsonObject {
             p.appFont?.let { put("app", it) }
             p.chatFont?.let { put("chat", it) }
@@ -156,6 +169,17 @@ object LookProfileFormat {
             appFont = fonts?.string("app")?.takeIf { it.isNotBlank() },
             chatFont = fonts?.string("chat")?.takeIf { it.isNotBlank() },
             depth = com.cherry.butler.core.design.Depth.entries.firstOrNull { it.key == o.string("depth") },
+            bubbles = (o["bubbles"] as? JsonObject)?.let { b ->
+                fun num(k: String, d: Float) = ((b[k] as? JsonPrimitive)?.floatOrNull ?: d)
+                com.cherry.butler.core.design.BubbleLook(
+                    shape = com.cherry.butler.core.design.BubbleShape.entries.firstOrNull { it.name == b.string("shape") } ?: com.cherry.butler.core.design.BubbleShape.Classic,
+                    style = com.cherry.butler.core.design.BubbleStyle.entries.firstOrNull { it.name == b.string("style") } ?: com.cherry.butler.core.design.BubbleStyle.Fill,
+                    corner = num("corner", 18f).coerceIn(0f, 28f),
+                    mineOpacity = num("mine_opacity", 1f).coerceIn(0f, 1f),
+                    botOpacity = num("bot_opacity", 1f).coerceIn(0f, 1f),
+                )
+            },
+            blur = (o["blur"] as? JsonPrimitive)?.floatOrNull?.coerceIn(1f, 24f),
         )
     }
 

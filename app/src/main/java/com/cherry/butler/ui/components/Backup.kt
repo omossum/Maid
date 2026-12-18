@@ -29,7 +29,7 @@ private val SETTINGS = listOf(
     "bubble_", "comfort_", "dice_", "keep_awake", "media_bar", "retry_presets", "addon_", "custom_", "recent_colors", "app_theme",
     "chat_bubbles", "chat_style", "thinking_", "thought_look", "depth", "glass_", "font_", "look_profiles", "text_color",
     "background_color", "rich_typing", "reply_glow", "chats_as_cards", "close_keyboard", "shift_enter", "writer",
-    "write_prompt", "memory_compact",
+    "write_prompt", "memory_compact", "recent_bots",
 )
 
 private class Part(val label: String, val prefs: List<String>, val dirs: List<String>)
@@ -37,7 +37,7 @@ private class Part(val label: String, val prefs: List<String>, val dirs: List<St
 private val PARTS = listOf(
     Part("Looks and settings", listOf("butler_prefs"), emptyList()),
     Part("Fonts and backgrounds", listOf("butler_backgrounds"), listOf("fonts", "backgrounds")),
-    Part("Bookmarks and notes", listOf("butler_bookmarks", "butler_notes"), emptyList()),
+    Part("Bookmarks, notes and who-knows lists", listOf("butler_bookmarks", "butler_notes", "butler_knowledge"), emptyList()),
 )
 
 private fun allowed(store: String, key: String) = store != "butler_prefs" || SETTINGS.any { key.startsWith(it) }

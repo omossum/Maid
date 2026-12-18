@@ -23,3 +23,8 @@ enum class ThoughtLook(val key: String, val label: String, val blurb: String) {
 
 val LocalThinkingLook = staticCompositionLocalOf { ThinkingLook.Butler }
 val LocalThoughtLook = staticCompositionLocalOf { ThoughtLook.Stripe }
+
+/** The colour of the hearts, stars, diamonds and bubbles, while thinking and after; null keeps each one's own. */
+object GlyphColor {
+    var value by androidx.compose.runtime.mutableStateOf<Long?>(null)
+}

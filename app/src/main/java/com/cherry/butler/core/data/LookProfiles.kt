@@ -39,6 +39,8 @@ class LookProfiles @Inject constructor(
         appFont = fonts.app.value.takeIf { fonts.present(it) != null },
         chatFont = fonts.chat.value.takeIf { fonts.present(it) != null },
         depth = themes.depth.value,
+        bubbles = themes.bubbles.value,
+        blur = themes.blur.value,
     )
 
     fun saveCurrent(name: String): LookProfile =
@@ -54,6 +56,8 @@ class LookProfiles @Inject constructor(
         themes.setThoughtLook(p.thoughtLook)
         themes.setCustom(p.custom)
         themes.setDepth(p.depth)
+        p.bubbles?.let(themes::setBubbles)
+        p.blur?.let(themes::setBlur)
         textLook.update { p.text }
         val missing = mutableListOf<String>()
         p.appFont?.let { key -> fonts.present(key)?.let(fonts::setApp) ?: missing.add(FontPrefs.nameOf(key)) }

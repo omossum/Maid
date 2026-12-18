@@ -42,6 +42,23 @@ import com.cherry.butler.feature.chat.ThinkingLine
 internal fun ThinkingSection(viewModel: SettingsViewModel) {
     val thinking by viewModel.thinkingLook.collectAsStateWithLifecycle()
     val thought by viewModel.thoughtLook.collectAsStateWithLifecycle()
+    var picking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val glyph = com.cherry.butler.core.design.GlyphColor.value
+    SettingsSection(title = "Heart and shape color", footnote = "For Hearts, Stars, Sparkles and Bubbles, while thinking and after.") {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(28.dp).background(glyph?.let { androidx.compose.ui.graphics.Color(it.toInt()) } ?: androidx.compose.ui.graphics.Color(0xFFE8648C), CircleShape))
+            Spacer(Modifier.width(12.dp))
+            androidx.compose.material3.TextButton(onClick = { picking = true }) { Text("Choose a color") }
+            if (glyph != null) androidx.compose.material3.TextButton(onClick = { viewModel.setGlyphColor(null) }) { Text("Reset") }
+        }
+    }
+    if (picking) com.cherry.butler.ui.components.ColorPickerSheet(
+        title = "Heart and shape color",
+        initial = glyph?.let { androidx.compose.ui.graphics.Color(it.toInt()) } ?: androidx.compose.ui.graphics.Color(0xFFE8648C),
+        recent = emptyList(),
+        onPick = { viewModel.setGlyphColor(it); picking = false },
+        onDismiss = { picking = false },
+    )
     SettingsSection(title = "While thinking") {
         ThinkingLook.entries.forEach { look ->
             LookChoice(title = look.label, subtitle = null, selected = look == thinking, onClick = { viewModel.setThinkingLook(look) }) {

@@ -62,6 +62,15 @@ class ThemePrefs @Inject constructor(@ApplicationContext context: Context) {
             .apply()
     }
 
+    init {
+        com.cherry.butler.core.design.GlyphColor.value = prefs.getLong("thinking_glyph_color", -1L).takeIf { it >= 0L }
+    }
+
+    fun setGlyphColor(argb: Long?) {
+        com.cherry.butler.core.design.GlyphColor.value = argb
+        prefs.edit().apply { if (argb == null) remove("thinking_glyph_color") else putLong("thinking_glyph_color", argb) }.apply()
+    }
+
     private val _blur = MutableStateFlow(prefs.getFloat("glass_blur", com.cherry.butler.ui.components.Glass.BLUR))
     val blur: StateFlow<Float> = _blur.asStateFlow()
 

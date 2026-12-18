@@ -624,7 +624,8 @@ private enum class Glyph { Heart, Star, Diamond, Ring }
 private fun GlyphField(length: Int, modifier: Modifier, glyph: Glyph, still: Boolean = false) {
     val shown = rememberOnScreen()
     val clock = rememberThinkingClock(running = shown.value && !still)
-    val tint = if (glyph == Glyph.Heart) Color(0xFFE8648C) else ButlerTheme.colors.textLow
+    val tint = com.cherry.butler.core.design.GlyphColor.value?.let { Color(it.toInt()) }
+        ?: if (glyph == Glyph.Heart) Color(0xFFE8648C) else ButlerTheme.colors.textLow
     val fill = 0.6f + 0.3f * (length / 1_500f).coerceIn(0f, 1f)
     val cell = with(androidx.compose.ui.platform.LocalDensity.current) { 9.dp.toPx() }
     Box(
