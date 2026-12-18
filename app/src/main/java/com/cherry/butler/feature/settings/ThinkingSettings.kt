@@ -1,3 +1,4 @@
+
 package com.cherry.butler.feature.settings
 
 import com.cherry.butler.ui.components.rim
@@ -19,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -44,6 +46,7 @@ internal fun ThinkingSection(viewModel: SettingsViewModel) {
     val thought by viewModel.thoughtLook.collectAsStateWithLifecycle()
     var picking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val glyph = com.cherry.butler.core.design.GlyphColor.value
+
     SettingsSection(title = "Heart and shape color", footnote = "For Hearts, Stars, Sparkles and Bubbles, while thinking and after.") {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(28.dp).background(glyph?.let { androidx.compose.ui.graphics.Color(it.toInt()) } ?: androidx.compose.ui.graphics.Color(0xFFE8648C), CircleShape))
@@ -52,6 +55,7 @@ internal fun ThinkingSection(viewModel: SettingsViewModel) {
             if (glyph != null) androidx.compose.material3.TextButton(onClick = { viewModel.setGlyphColor(null) }) { Text("Reset") }
         }
     }
+
     if (picking) com.cherry.butler.ui.components.ColorPickerSheet(
         title = "Heart and shape color",
         initial = glyph?.let { androidx.compose.ui.graphics.Color(it.toInt()) } ?: androidx.compose.ui.graphics.Color(0xFFE8648C),
@@ -59,6 +63,7 @@ internal fun ThinkingSection(viewModel: SettingsViewModel) {
         onPick = { viewModel.setGlyphColor(it); picking = false },
         onDismiss = { picking = false },
     )
+
     SettingsSection(title = "While thinking") {
         ThinkingLook.entries.forEach { look ->
             LookChoice(title = look.label, subtitle = null, selected = look == thinking, onClick = { viewModel.setThinkingLook(look) }) {
@@ -68,6 +73,7 @@ internal fun ThinkingSection(viewModel: SettingsViewModel) {
             }
         }
     }
+
     SettingsSection(title = "After thinking") {
         ThoughtLook.entries.forEach { look ->
             LookChoice(title = look.label, subtitle = null, selected = look == thought, onClick = { viewModel.setThoughtLook(look) }) {
@@ -93,6 +99,7 @@ private fun LookChoice(title: String, subtitle: String?, selected: Boolean, onCl
                 label = "look-ring",
             )
             val dot by animateFloatAsState(if (selected) 1f else 0f, animationSpec = Motion.enter(Motion.SHORT), label = "look-dot")
+
             Box(
                 modifier = Modifier
                     .size(22.dp)
@@ -101,12 +108,14 @@ private fun LookChoice(title: String, subtitle: String?, selected: Boolean, onCl
                     .graphicsLayer { scaleX = dot; scaleY = dot; alpha = dot }
                     .background(MaterialTheme.colorScheme.primary, CircleShape),
             )
+
             Spacer(Modifier.width(14.dp))
             Column {
                 Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                 if (subtitle != null) Text(text = subtitle, style = MaterialTheme.typography.labelSmall, color = ButlerTheme.colors.textLow)
             }
         }
+
         Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp, end = 16.dp, bottom = 14.dp)) { preview() }
         RowDivider()
     }
