@@ -615,7 +615,6 @@ private const val TWO_PI = (2.0 * Math.PI).toFloat()
 private enum class Glyph { Heart, Star, Diamond, Ring }
 
 /** Small shapes rising along the line, more of them as the thought grows. */
-@Composable
 /**
  * The dot field's way, with a small shape for each dot: a grid of them, bigger and brighter
  * where two slow waves meet, thickening with the thought. In its box, once the thought is

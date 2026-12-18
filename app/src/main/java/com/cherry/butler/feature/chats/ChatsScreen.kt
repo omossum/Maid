@@ -1,5 +1,6 @@
 package com.cherry.butler.feature.chats
 
+import com.cherry.butler.core.data.ChatFolder
 import com.cherry.butler.ui.components.rim
 import com.cherry.butler.ui.components.pressSpring
 import com.cherry.butler.ui.components.SearchBox

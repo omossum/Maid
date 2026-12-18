@@ -1,5 +1,6 @@
 package com.cherry.butler.ui.components
 
+import androidx.compose.ui.draw.drawBehind
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -76,8 +77,6 @@ fun ColorBackgrounds(onCreate: (Bitmap) -> Unit) {
     }
 }
 
-private fun Modifier.androidBox(colors: List<Color>, gradient: Boolean, angle: Float): Modifier = this.then(
-    androidx.compose.ui.draw.drawBehind {
-        drawRect(if (gradient) androidx.compose.ui.graphics.Brush.linearGradient(colors) else androidx.compose.ui.graphics.SolidColor(colors[0]))
-    },
-)
+private fun Modifier.androidBox(colors: List<Color>, gradient: Boolean, angle: Float): Modifier = this.drawBehind {
+    drawRect(if (gradient) androidx.compose.ui.graphics.Brush.linearGradient(colors) else androidx.compose.ui.graphics.SolidColor(colors[0]))
+}
