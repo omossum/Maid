@@ -335,6 +335,8 @@ class SettingsViewModel @Inject constructor(
 
     val chatStyle: StateFlow<ChatStyle> = themes.chatStyle
     val bubbles = themes.bubbles
+    val blur = themes.blur
+    fun setBlur(dp: Float) = themes.setBlur(dp)
     fun setBubbles(look: com.cherry.butler.core.design.BubbleLook) = themes.setBubbles(look)
 
     fun setChatStyle(style: ChatStyle) = themes.setChatStyle(style)

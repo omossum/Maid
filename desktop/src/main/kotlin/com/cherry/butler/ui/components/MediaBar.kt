@@ -9,3 +9,6 @@ fun MediaBar(modifier: Modifier = Modifier) = Unit
 
 @Composable
 fun MediaSettings() = Unit
+
+@Composable
+fun KeepAwake() = Unit

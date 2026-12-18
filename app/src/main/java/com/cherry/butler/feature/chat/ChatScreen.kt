@@ -188,7 +188,12 @@ fun ChatScreen(
     val compactMode by viewModel.compactMode.collectAsStateWithLifecycle()
     val memoryThought by viewModel.memoryThought.collectAsStateWithLifecycle()
     var memoryOpen by remember { mutableStateOf(false) }
+    com.cherry.butler.ui.components.KeepAwake()
     var findOpen by remember { mutableStateOf(false) }
+    SceneNoteDialog()
+    com.cherry.butler.core.generation.Knowledge.load(androidx.compose.ui.platform.LocalContext.current)
+    var knowledgeOpen by remember { mutableStateOf(false) }
+    val knowledgeScope = rememberCoroutineScope()
     var jumpTo by remember { mutableStateOf<Long?>(null) }
     val bookmarkContext = androidx.compose.ui.platform.LocalContext.current
     val bookmarks = remember(viewModel.chatId) { Bookmarks(bookmarkContext, viewModel.chatId.toString()) }
@@ -423,6 +428,7 @@ fun ChatScreen(
     actionsFor?.let { message ->
         val confirmed = message.serverId != null
         LineActionsSheet(
+            onMarker = { SceneNotes.editing = viewModel.chatId.toString() to message; actionsFor = null },
             bookmarked = message in bookmarks,
             onBookmark = { bookmarks.toggle(message); actionsFor = null },
             preview = message.text.fillNames(user = personaName, char = name, pronouns = personaPronouns),
@@ -449,6 +455,21 @@ fun ChatScreen(
             } else {
                 null
             },
+        )
+    }
+
+    val newest = transcript.lastOrNull()
+    val tracking = com.cherry.butler.core.generation.Knowledge.version
+    LaunchedEffect(newest?.text, newest?.streamState, tracking) {
+        // A short wait, so a reply still settling isn't read.
+        kotlinx.coroutines.delay(2000)
+        knowledgeScope.launch { viewModel.trackKnowledge(chat?.characterName.orEmpty()) }
+    }
+    if (knowledgeOpen) {
+        KnowledgeSheet(
+            chatId = viewModel.chatId,
+            onUpdate = { knowledgeScope.launch { viewModel.trackKnowledge(chat?.characterName.orEmpty(), again = true) } },
+            onDismiss = { knowledgeOpen = false },
         )
     }
 
@@ -668,6 +689,7 @@ fun ChatScreen(
                     // On a PC the panel holds everything the menu did, so the menu is not shown.
                     if (panel == null) ChatMenu(
                         onFind = { findOpen = true },
+                        onKnowledge = { knowledgeOpen = true },
                         onModelSettings = if (providerLabel == null) onOpenModelSettings else null,
                         onMemory = { if (panel != null) panel.show(ChatPanelTab.Memory) else memoryOpen = true },
                         onLorebooks = { if (panel != null) panel.show(ChatPanelTab.Lore) else lorebooksOpen = true },
@@ -703,7 +725,10 @@ fun ChatScreen(
             }
         },
         bottomBar = {
+            // One column: a bar slot lays its children over each other.
+            androidx.compose.foundation.layout.Column {
             val lessonsOn by viewModel.lessonsOn.collectAsStateWithLifecycle()
+            DiceBar(viewModel.chatId.toString())
             Composer(
                 shiftEnterSends = shiftEnterSends,
                 commands = run {
@@ -755,6 +780,7 @@ fun ChatScreen(
                 glass = chromeHaze,
                 modifier = Modifier.onSizeChanged { composerHeight = it.height },
             )
+            }
         },
     ) { innerPadding ->
         // Under glass the story fills the screen and is what the glass looks through; its first
@@ -781,6 +807,7 @@ fun ChatScreen(
                 )
                 else -> androidx.compose.runtime.CompositionLocalProvider(com.cherry.butler.core.design.LocalButterTint provides butterTint) { Transcript(
                     messages = transcript,
+                    noteChat = viewModel.chatId.toString(),
                     jumpTo = jumpTo,
                     onJumped = { jumpTo = null },
                     jobs = jobs,
@@ -952,6 +979,7 @@ private fun Transcript(
     compact: MemoryService.Run? = null,
     /** The room the glass bars take over the log, which runs under them: kept clear at its head and foot. */
     under: PaddingValues = PaddingValues(0.dp),
+    noteChat: String = "",
     jumpTo: Long? = null,
     onJumped: () -> Unit = {},
 ) {
@@ -1038,6 +1066,8 @@ private fun Transcript(
             val turn = turns[i]
             val isLast = i == turns.lastIndex
             item(key = turn.key, contentType = if (turn is Turn.Bot) "bot" else "user") {
+                androidx.compose.foundation.layout.Column {
+                (if (turn is Turn.Bot) turn.variants else listOf((turn as Turn.User).message)).forEach { SceneDivider(noteChat, it) }
                 when (turn) {
                     is Turn.Bot -> BotTurn(
                         turn = turn,
@@ -1070,6 +1100,7 @@ private fun Transcript(
                         actions = actions,
                         showAskAgain = unanswered && isLast,
                     )
+                }
                 }
             }
         }

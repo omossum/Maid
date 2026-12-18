@@ -23,6 +23,7 @@ val shared = rootProject.file("app/src/main/java")
 /** Android-only files, relative to app/src/main/java/com/cherry/butler. */
 val androidOnly = listOf(
     "ui/components/MediaBar.kt",
+    "ui/components/Backup.kt",
     "core/background/MediaListenerService.kt",
     "ButlerApp.kt",
     "MainActivity.kt",

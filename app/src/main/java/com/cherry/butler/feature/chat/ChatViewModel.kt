@@ -72,6 +72,7 @@ data class EditStatus(val saving: Boolean = false, val error: ApiError? = null)
 class ChatViewModel @Inject constructor(
     private val modelCatalog: com.cherry.butler.core.data.ModelCatalog,
     private val lessonsLearner: com.cherry.butler.core.generation.LessonsLearner,
+    private val knowledge: com.cherry.butler.core.generation.KnowledgeTracker,
     private val lessonsStore: com.cherry.butler.core.data.LessonsStore,
     private val agentPrefs: com.cherry.butler.core.data.AgentPrefs,
     private val savedStateHandle: SavedStateHandle,
@@ -624,12 +625,27 @@ class ChatViewModel @Inject constructor(
         suggestions.write(chatId, state.original, pendingIntro.value, state.ask)
     }
 
+    /** Adds what the latest reply revealed to "Who knows". [again] redoes one already read. */
+    suspend fun trackKnowledge(character: String, again: Boolean = false) {
+        if (!com.cherry.butler.core.generation.Knowledge.on(chatId)) return
+        val lines = transcript.value
+        val last = lines.lastOrNull() ?: return
+        if (!last.isBot || last.streamState != null || last.text.isBlank()) return
+        val mark = last.text.hashCode().toString()
+        val seen = com.cherry.butler.core.generation.Knowledge.seen(chatId)
+        if (!again && mark == seen) return
+        com.cherry.butler.core.generation.Knowledge.setSeen(chatId, mark)
+        // The first time, read further back; after that, the newest exchange.
+        knowledge.update(chatId, lines.takeLast(if (seen == null) 12 else 2), character)
+    }
+
     /** Persists the draft as a send and clears the composer. The network happens elsewhere. */
     fun send() {
         val text = draft.value.trim()
         if (text.isEmpty()) return
+        val rolled = Dice.apply(chatId.toString(), text)
         // Butler's own commands: done here, never sent to the character.
-        ChatCommands.parse(text)?.let { c ->
+        if (rolled == null) ChatCommands.parse(text)?.let { c ->
             onDraftChanged("")
             run(c)
             return
@@ -645,7 +661,12 @@ class ChatViewModel @Inject constructor(
             // A /note waiting for this reply goes with it, and is used up.
             val note = pendingNote.value
             if (note != null) savedStateHandle[KEY_NOTE] = null
-            pipeline.send(chatId, text, persona, guidance = note)
+            pipeline.send(
+                chatId,
+                rolled?.first ?: text,
+                persona,
+                guidance = listOfNotNull(note, rolled?.second, SceneNotes.forBot(chatId.toString())).joinToString("\n").ifEmpty { null },
+            )
         }
     }
 

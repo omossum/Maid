@@ -43,7 +43,22 @@ import com.cherry.butler.feature.settings.SettingsSection
 import com.cherry.butler.feature.settings.SwitchRow
 import kotlinx.coroutines.delay
 
+/** Holds the screen on while this is on show, if the setting asks for it. */
+@Composable
+fun KeepAwake() {
+    val context = LocalContext.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    MediaPrefs.load(context)
+    val on = MediaPrefs.awake
+    DisposableEffect(view, on) {
+        view.keepScreenOn = on
+        onDispose { view.keepScreenOn = false }
+    }
+}
+
 private object MediaPrefs {
+    var awake by mutableStateOf(false)
+        private set
     var bar by mutableStateOf(true)
         private set
     var details by mutableStateOf(false)
@@ -56,7 +71,13 @@ private object MediaPrefs {
         if (loaded) return
         bar = prefs(c).getBoolean("media_bar", true)
         details = prefs(c).getBoolean("media_details", false)
+        awake = prefs(c).getBoolean("keep_awake", false)
         loaded = true
+    }
+
+    fun setAwake(c: Context, on: Boolean) {
+        awake = on
+        prefs(c).edit().putBoolean("keep_awake", on).apply()
     }
 
     fun setBar(c: Context, on: Boolean) {
@@ -161,7 +182,8 @@ fun MediaBar(modifier: Modifier = Modifier) {
 fun MediaSettings() {
     val context = LocalContext.current
     MediaPrefs.load(context)
-    SettingsSection(title = "Media", icon = Icons.Rounded.MusicNote) {
+    SettingsSection(title = "Media and screen", icon = Icons.Rounded.MusicNote) {
+    SwitchRow(title = "Keep screen awake", subtitle = "While a chat is open", checked = MediaPrefs.awake, onChange = { MediaPrefs.setAwake(context, it) })
     SwitchRow(title = "Media controls", subtitle = "Play, pause and skip your music", checked = MediaPrefs.bar, onChange = { MediaPrefs.setBar(context, it) })
     SwitchRow(
         title = "Song title and art",

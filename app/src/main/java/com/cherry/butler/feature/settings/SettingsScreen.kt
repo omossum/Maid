@@ -1315,10 +1315,10 @@ private fun LookSection(viewModel: SettingsViewModel, onOpenCustomize: () -> Uni
         RowDivider()
         val depthPick by viewModel.depth.collectAsStateWithLifecycle()
         val depth = depthPick.orDefaultFor(current)
-        DropRow(title = "Depth", value = depth.label, icon = Icons.Rounded.Layers) { close ->
-            com.cherry.butler.core.design.Depth.entries.forEach { d ->
-                DropItem(title = d.label, subtitle = null, selected = d == depth, onClick = { close(); viewModel.setDepth(d) })
-            }
+        SwitchRow(title = "Frosted glass", subtitle = "Off while battery saver is on", checked = depth == com.cherry.butler.core.design.Depth.Lifted, onChange = { viewModel.setDepth(if (it) com.cherry.butler.core.design.Depth.Lifted else com.cherry.butler.core.design.Depth.Flat) })
+        if (depth == com.cherry.butler.core.design.Depth.Lifted) {
+            val blur by viewModel.blur.collectAsStateWithLifecycle()
+            SliderRow("Blur strength", blur, 1f..24f, 1f, { "${it.toInt()}" }, { viewModel.setBlur(it) })
         }
     }
 
@@ -1350,6 +1350,8 @@ private fun LookSection(viewModel: SettingsViewModel, onOpenCustomize: () -> Uni
     }
 
     com.cherry.butler.ui.components.MediaSettings()
+    com.cherry.butler.feature.chat.DiceSettings()
+    com.cherry.butler.ui.components.BackupSettings()
 
     SettingsSection(title = "Chat", icon = Icons.Rounded.Forum) {
         val thinkingLook by viewModel.thinkingLook.collectAsStateWithLifecycle()

@@ -489,7 +489,7 @@ class SendPipeline @Inject constructor(
         }
         val played = profileRepository.playedPersona(chat, sceneHistory)
         val loreContext = lorebooks.instructionFor(chat, profile, played.persona, sceneHistory)
-        val guidedHistory = GuidedRetry.apply(sceneHistory, job.guidance)
+        val guidedHistory = GuidedRetry.apply(sceneHistory, listOfNotNull(job.guidance, Knowledge.forBot(job.chatId)).joinToString("\n\n").ifEmpty { null })
         val history = if (addon != null && jllm) PromptAddons.intoHistory(guidedHistory, addon) else guidedHistory
 
         val envelope = GenerationEnvelope.build(

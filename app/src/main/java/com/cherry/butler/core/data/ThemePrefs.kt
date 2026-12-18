@@ -60,6 +60,22 @@ class ThemePrefs @Inject constructor(@ApplicationContext context: Context) {
             .apply()
     }
 
+    private val _blur = MutableStateFlow(prefs.getFloat("glass_blur", com.cherry.butler.ui.components.Glass.BLUR))
+    val blur: StateFlow<Float> = _blur.asStateFlow()
+
+    init { useBlur(_blur.value) }
+
+    private fun useBlur(dp: Float) {
+        com.cherry.butler.ui.components.GlassTuning.blur = dp
+        com.cherry.butler.ui.components.GlassTuning.blurOpen = maxOf(dp, com.cherry.butler.ui.components.Glass.BLUR_OPEN)
+    }
+
+    fun setBlur(dp: Float) {
+        _blur.value = dp
+        useBlur(dp)
+        prefs.edit().putFloat("glass_blur", dp).apply()
+    }
+
     /** How surfaces show depth; null until picked, which is each look's own default (Depth.orDefaultFor). */
     private val _depth = MutableStateFlow(
         com.cherry.butler.core.design.Depth.entries.firstOrNull { it.key == prefs.getString(KEY_DEPTH, null) },

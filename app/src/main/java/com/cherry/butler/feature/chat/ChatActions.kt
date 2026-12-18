@@ -97,6 +97,7 @@ fun LineActionsSheet(
     onRate: ((Int) -> Unit)? = null,
     /** Agent mode's check and fixes on this reply, as a new variant; null hides it. */
     onCheck: (() -> Unit)? = null,
+    onMarker: (() -> Unit)? = null,
     bookmarked: Boolean = false,
     onBookmark: (() -> Unit)? = null,
 ) {
@@ -118,6 +119,7 @@ fun LineActionsSheet(
             // Each of these ends the sheet: it slides away first, then the action is done.
             val leave = com.cherry.butler.ui.components.LocalLeave.current
             ActionRow(Icons.Rounded.ContentCopy, "Copy", onClick = { leave(onCopy) })
+            if (onMarker != null) ActionRow(Icons.Rounded.Bookmark, "Scene marker", onClick = { leave(onMarker) })
             if (onBookmark != null) ActionRow(Icons.Rounded.Bookmark, if (bookmarked) "Remove bookmark" else "Bookmark", onClick = { leave(onBookmark) })
             if (canEdit) ActionRow(Icons.Rounded.Edit, "Edit", onClick = { leave(onEdit) })
             if (onCheck != null) ActionRow(Icons.Rounded.FactCheck, "Check this reply", onClick = { leave(onCheck) })
@@ -427,6 +429,8 @@ fun RetrySheet(onRetry: (String) -> Unit, onDismiss: () -> Unit) {
     var picks by remember { mutableStateOf(listOf<String>()) }
     val asked = (picks + listOfNotNull(guidance.trim().takeIf { it.isNotEmpty() })).joinToString(". ")
     val focus = remember { FocusRequester() }
+    val presetContext = androidx.compose.ui.platform.LocalContext.current
+    val presets = remember { RetryPresets(presetContext) }
     val sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
     // The keyboard comes up once the sheet has finished rising, not ahead of it.
     LaunchedEffect(sheetState) {
@@ -462,6 +466,19 @@ fun RetrySheet(onRetry: (String) -> Unit, onDismiss: () -> Unit) {
                 color = ButlerTheme.colors.textLow,
                 modifier = Modifier.padding(top = 2.dp, bottom = 12.dp),
             )
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                presets.all.forEach { preset ->
+                    androidx.compose.material3.InputChip(
+                        selected = preset in picks,
+                        onClick = { picks = if (preset in picks) picks - preset else picks + preset },
+                        label = { Text(preset) },
+                        trailingIcon = { Text("\u2715", Modifier.clickable { presets.remove(preset); picks = picks - preset }.padding(4.dp)) },
+                    )
+                }
+            }
+            if (guidance.isNotBlank()) {
+                androidx.compose.material3.TextButton(onClick = { presets.add(guidance.trim()); picks = picks + guidance.trim(); guidance = "" }) { Text("Save as preset") }
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
